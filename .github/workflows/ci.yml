@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: PHP syntax (8.2 and 8.3)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.2", "8.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+      - name: Lint every PHP file
+        run: find overlay -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Shell scripts
+        run: for f in setup.sh install.sh docker/entrypoint.sh scripts/*.sh; do bash -n "$f"; done
+
+  integration:
+    name: Install, migrate, seed and smoke-test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mziki
+          POSTGRES_USER: mziki
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mziki -d mziki" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: intl, mbstring, pgsql, pdo_pgsql, zip, fileinfo, curl
+          tools: composer:v2
+      - name: Create CodeIgniter project and apply overlay
+        run: |
+          composer create-project codeigniter4/appstarter app --no-interaction --prefer-dist
+          cp -r overlay/. app/
+          cp .env.example app/.env
+          sed -i "s/__DBPASS__/ci_password/" app/.env
+          echo "ADMIN_PASSWORD = Ci-Admin-12345" >> app/.env
+      - name: Enable PostgreSQL extensions
+        run: PGPASSWORD=ci_password psql -h 127.0.0.1 -U mziki -d mziki -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+      - name: Migrate and seed
+        working-directory: app
+        run: |
+          php spark migrate --no-interaction
+          php spark db:seed DatabaseSeeder
+          php spark routes | head -80
+      - name: Start server
+        working-directory: app
+        run: |
+          nohup php spark serve --host 127.0.0.1 --port 8080 > ../server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/health >/dev/null && break; sleep 1; done
+      - name: Smoke tests
+        run: |
+          set -e
+          check() { code=$(curl -s -o /tmp/out -w '%{http_code}' "http://127.0.0.1:8080$1"); echo "$1 -> $code (expected $2)"; [ "$code" = "$2" ] || { echo "FAILED: $1"; head -c 600 /tmp/out; exit 1; }; }
+          check /health 200
+          check / 200
+          check /music 200
+          check "/music?q=river" 200
+          check /login 200
+          check /register 200
+          check /forgot-password 200
+          check /about 200
+          check /robots.txt 200
+          check /sitemap.xml 200
+          check /music/morning-light-on-the-hills 200
+          check /lyrics/morning-light-on-the-hills 200
+          check /lyrics/morning-light-on-the-hills/pdf 200
+          head -c 5 /tmp/out | grep -q '%PDF' && echo "PDF header ok"
+          check /admin 302
+          check /my-uploads 302
+          check /does-not-exist 404
+      - name: Upload server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-logs
+          path: |
+            server.log
+            app/writable/logs/
+          if-no-files-found: ignore
+
+  docker:
+    name: Docker stack smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start
+        run: docker compose up -d --build
+      - name: Wait for the app and check pages
+        run: |
+          for i in $(seq 1 60); do curl -fs http://localhost:8080/health && break; sleep 3; done
+          curl -fs http://localhost:8080/health
+          curl -fs -o /dev/null http://localhost:8080/music
+          curl -fs -o /dev/null http://localhost:8080/login
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color

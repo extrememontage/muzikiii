@@ -1,0 +1,20 @@
+.book{--fs:18px;max-width:660px;margin:18px auto;background:#fbf6e6;color:#2c2416;border-radius:6px 16px 16px 6px;border-left:7px solid #c9b98a;position:relative;
+  box-shadow:0 18px 40px rgba(11,37,69,.28),inset 16px 0 20px -16px rgba(0,0,0,.4);padding:34px 40px 18px 66px;
+  background-image:radial-gradient(rgba(120,90,30,.05) 1px,transparent 1px);background-size:5px 5px}
+.book:before{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:rgba(200,60,60,.35)}
+.leaf[hidden]{display:none}
+.paper{font-family:Georgia,"Times New Roman",serif;font-size:var(--fs);line-height:2em;min-height:30em;
+  background:repeating-linear-gradient(transparent 0 calc(2em - 1px),rgba(22,119,210,.22) calc(2em - 1px) 2em)}
+.paper h1{font-size:1.35em;letter-spacing:.12em;text-transform:uppercase;text-align:center;margin:0;line-height:2em;font-weight:700}
+.paper .meta{text-align:center;font-size:.8em;font-style:italic;color:#6b5d3f;line-height:2em}
+.paper .rule{border-top:2px solid #b9a974;margin:0 auto 2em;width:60%;height:0}
+.paper h4{margin:0;font-size:1em;font-style:italic;color:#8a6d1f;line-height:2em;font-weight:600}
+.paper p{margin:0 0 2em;white-space:pre-line}
+.paper .note{margin:-1em 0 2em;font-size:.8em;color:#0f8a63;line-height:1.4em}
+.pgn{text-align:center;font-family:Georgia,serif;color:#6b5d3f;margin-top:10px;font-size:.9rem}
+@media(max-width:720px){.book{padding:24px 18px 14px 38px}.book:before{left:26px}}
+@media print{
+  body{background:#fff!important}.site-nav,.site-foot,.reader-bar,.alert{display:none!important}
+  .book{box-shadow:none;border:0;max-width:none;margin:0;padding:0 0 0 30px;background:#fff}.book:before{display:none}
+  .leaf[hidden]{display:block!important}.leaf{page-break-after:always}.leaf:last-child{page-break-after:auto}
+}

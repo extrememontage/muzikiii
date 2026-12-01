@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mziki Library – Lyrics &amp; Sheet Music</title>
+<style>
+:root{--p:#1677D2;--s:#16A879;--navy:#0B2545;--bg:#EEF5FC;--ink:#0B2545;--mut:#5b6b7f;--card:#fff;--line:#dbe6f2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1628;--ink:#eaf2fb;--mut:#9db2c8;--card:#102340;--line:#1f3a5f}}
+:root[data-theme="dark"]{--bg:#0a1628;--ink:#eaf2fb;--mut:#9db2c8;--card:#102340;--line:#1f3a5f}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+body.glass{background:radial-gradient(circle at 15% 10%,rgba(22,119,210,.35),transparent 45%),radial-gradient(circle at 85% 30%,rgba(22,168,121,.3),transparent 40%),var(--bg);background-attachment:fixed}
+.wrap{max-width:1140px;margin:auto;padding:0 18px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:10px auto;max-width:1140px;padding:10px 16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px}
+body.glass nav{background:rgba(255,255,255,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:rgba(255,255,255,.35);box-shadow:0 8px 30px rgba(11,37,69,.18)}
+.logo{font-weight:800;font-size:1.2rem;margin-right:auto;cursor:pointer;color:var(--p)}.logo b{color:var(--s)}
+nav a{padding:6px 10px;border-radius:8px;cursor:pointer;font-size:.92rem;color:var(--ink)}nav a:hover{background:rgba(22,119,210,.12)}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:8px 16px;cursor:pointer;background:var(--p);color:#fff;transition:transform .15s,box-shadow .15s}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(22,119,210,.35)}
+.g{background:var(--s)}.o{background:transparent;color:var(--p);border:1.5px solid var(--p)}.sm{padding:5px 11px;font-size:.85rem}
+select,input,textarea{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+body.glass .card{background:rgba(255,255,255,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.4);box-shadow:0 10px 30px rgba(11,37,69,.12)}
+body:not(.glass) .card{box-shadow:0 1px 2px rgba(11,37,69,.06)}
+.hero{text-align:center;padding:60px 0 40px}.hero h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;margin:0 0 12px}
+.hero p{max-width:620px;margin:0 auto 22px;color:var(--mut)}
+.sb{display:flex;gap:8px;max-width:620px;margin:0 auto 16px;padding:8px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+body.glass .sb{background:rgba(255,255,255,.25);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.sb input{border:0;background:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px}
+.cov{height:120px;display:grid;place-items:center;font-size:2.6rem;color:#fff}
+.bd{padding:12px 14px}.bd h3{margin:0 0 2px;font-size:1.05rem}.mut{color:var(--mut);font-size:.85rem}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;background:rgba(22,168,121,.15);color:var(--s);font-size:.75rem;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.sp{justify-content:space-between}
+h2{margin:36px 0 14px}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{padding:6px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-size:.9rem}.chip.on{background:var(--s);color:#fff;border-color:var(--s)}
+.view{display:none}.view.on{display:block}
+.book{max-width:640px;margin:18px auto;background:#fbf6e6;color:#2c2416;border-radius:6px 14px 14px 6px;padding:34px 44px 24px 62px;position:relative;box-shadow:0 18px 40px rgba(11,37,69,.3),inset 14px 0 18px -14px rgba(0,0,0,.35);border-left:6px solid #c9b98a}
+.book:before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(200,60,60,.35)}
+.paper{font-family:Georgia,"Times New Roman",serif;line-height:2em;min-height:30em;background:repeating-linear-gradient(transparent 0 calc(2em - 1px),rgba(22,119,210,.22) calc(2em - 1px) 2em)}
+.paper h2{margin:0;text-align:center;letter-spacing:.12em;text-transform:uppercase;font-size:1.3em;line-height:2em}
+.paper .meta{text-align:center;font-size:.85em;font-style:italic;color:#6b5d3f}.paper h4{margin:0;font-style:italic;color:#8a6d1f}
+.paper p{margin:0 0 2em;white-space:pre-line}.note{color:#16A879;font-size:.8em}.pg{text-align:center;font-family:Georgia,serif;color:#6b5d3f;margin-top:10px}
+.doc{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.doc:last-child{border:0}.doc .i{font-size:1.6rem}.doc div{flex:1}
+.modal{position:fixed;inset:0;background:rgba(11,37,69,.55);display:none;place-items:center;z-index:50;padding:16px}.modal.on{display:grid}
+.modal .card{width:100%;max-width:400px;padding:22px;background:var(--card)}body.glass .modal .card{background:rgba(255,255,255,.88);color:#0B2545}
+.modal label,.f label{display:block;margin:10px 0 4px;font-size:.88rem;font-weight:600}
+.amt{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.amt .chip.on{background:var(--p);border-color:var(--p)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.two{grid-template-columns:1fr}.book{padding:26px 20px 20px 38px}.book:before{left:26px}nav a.h{display:none}}
+.don{padding:30px;text-align:center;background:linear-gradient(120deg,var(--p),var(--s))!important;color:#fff}
+footer{margin-top:50px;padding:26px 0;color:var(--mut);text-align:center;font-size:.88rem}footer a{margin:0 8px;cursor:pointer}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:99}#toast.on{opacity:1}
+.hid{display:none!important}
+</style>
+</head>
+<body class="glass">
+<nav>
+  <div class="logo" onclick="go('home')">♪ Mziki<b>Library</b></div>
+  <a class="h" onclick="go('home')">Home</a><a onclick="go('lib')">Browse</a><a class="h" onclick="go('home','cats')">Categories</a><a class="h" onclick="sortBy('new')">Recent</a><a class="h" onclick="go('about')">About</a><a onclick="go('donate')">Donate</a>
+  <button class="o sm" id="themeBtn" onclick="theme()">Clean mode</button>
+  <span id="guest"><button class="o sm" onclick="modal('login')">Login</button> <button class="sm g" onclick="modal('signup')">Sign Up</button></span>
+  <span id="authed" class="hid"><button class="sm g" onclick="go('upload')">＋ Upload Music</button> <button class="o sm" onclick="logout()">Logout</button></span>
+</nav>
+
+<main class="wrap">
+<section class="view on" id="v-home">
+  <div class="hero"><h1>Discover, Read &amp; Download <span style="color:var(--p)">Music Lyrics</span></h1>
+  <p>A digital library of hymns, gospel and choir music — read lyrics in a printed-booklet style, and download lyrics, sheet music and chord sheets.</p>
+  <div class="sb"><input id="hs" placeholder="Search title, composer, artist, lyrics…" onkeydown="if(event.key==='Enter')hsearch()"><button onclick="hsearch()">Search</button></div>
+  <div class="row" style="justify-content:center"><button onclick="go('lib')">Browse Music</button><button class="o" onclick="need('upload')">Upload Lyrics</button></div></div>
+  <h2>Featured Music</h2><div class="grid" id="feat"></div>
+  <h2 id="cats">Categories</h2><div class="grid" id="catgrid"></div>
+  <h2>Recently Added</h2><div class="grid" id="recent"></div>
+  <div class="card don" style="margin-top:36px"><h2 style="margin:0 0 8px">Keep the music free</h2><p>Donations pay for hosting, digitising hymn collections and supporting contributors.</p><button style="background:#fff;color:var(--p)" onclick="go('donate')">Donate Now</button></div>
+</section>
+
+<section class="view" id="v-lib">
+  <h2>Music Library</h2>
+  <div class="two" style="grid-template-columns:2fr 1fr"><input id="q" placeholder="Search…" oninput="pageN=1;render()"><select id="so" onchange="render()"><option value="new">Latest uploads</option><option value="pop">Most popular</option><option value="az">Title A–Z</option></select></div>
+  <div class="chips" id="chips" style="margin-top:12px"></div>
+  <div class="grid" id="libgrid"></div><div class="row" id="pager" style="justify-content:center;margin-top:18px"></div>
+</section>
+
+<section class="view" id="v-read">
+  <div class="row sp"><button class="o sm" onclick="go('lib')">← Back to Library</button>
+  <div class="row"><button class="sm o" onclick="fz(-2)">A−</button><button class="sm o" onclick="fz(2)">A+</button><button class="sm" onclick="dl('pdf')">Lyrics PDF</button><button class="sm o" onclick="window.print()">Print</button><button class="sm o" onclick="share()">Share</button><button class="sm g" onclick="go('donate')">Donate</button></div></div>
+  <div class="book"><div class="paper" id="paper"></div><div class="pg" id="pgn"></div></div>
+  <div class="row" style="justify-content:center"><button class="o" onclick="turn(-1)">◀ Prev page</button><button class="o" onclick="turn(1)">Next page ▶</button></div>
+  <h2>Associated Documents</h2><div class="card" id="docs"></div>
+  <div class="row" style="margin-top:12px"><button class="g" onclick="dlAll()">Download all documents</button></div>
+</section>
+
+<section class="view" id="v-upload"><h2>Upload Music</h2>
+  <form class="card f" style="padding:20px" onsubmit="up(event)">
+  <div class="two"><div><label>Music title *</label><input required></div><div><label>Composer *</label><input required></div>
+  <div><label>Artist</label><input></div><div><label>Category *</label><select id="upcat" required></select></div>
+  <div><label>Lyrics language</label><select><option>English</option><option>Swahili</option><option>Kikuyu</option></select></div><div><label>Cover image</label><input type="file" accept=".jpg,.jpeg,.png"></div></div>
+  <label>Description</label><textarea rows="2"></textarea><label>Lyrics content *</label><textarea rows="6" required></textarea>
+  <div class="two"><div><label>Lyrics document</label><input type="file" accept=".pdf,.doc,.docx,.odt,.txt"></div><div><label>Sheet music</label><input type="file" accept=".pdf,.jpg,.png"></div><div><label>Chord sheet</label><input type="file" accept=".pdf,.txt"></div><div><label>Additional documents</label><input type="file" multiple></div></div>
+  <label style="font-weight:400"><input type="checkbox" required style="width:auto"> I confirm I own or am authorised to share this material.</label>
+  <div class="row" style="margin-top:14px"><button type="button" class="o" onclick="toast('Draft saved','success')">Save draft</button><button>Submit for approval</button></div></form>
+</section>
+
+<section class="view" id="v-donate"><h2>Support the Library</h2>
+  <form class="card f" style="padding:20px;max-width:560px" onsubmit="don(event)">
+  <p class="mut">Pick an amount (KES). Anonymous donations are welcome.</p>
+  <div class="amt" id="amts"></div><label>Custom amount</label><input id="ca" type="number" min="10" placeholder="KES">
+  <label>Name</label><input><label>Email</label><input type="email"><label>Payment method</label><select><option>M-Pesa (STK Push)</option><option>Card</option><option>Manual / bank</option></select>
+  <label style="font-weight:400"><input type="checkbox" style="width:auto"> Donate anonymously</label><div style="margin-top:14px"><button class="g">Donate Now</button></div></form>
+</section>
+
+<section class="view" id="v-about"><h2>About</h2><div class="card bd"><p>Mziki Library is a free digital home for hymns, gospel and choir music: readable lyrics, printable sheets and shareable documents. This demo uses original sample lyrics and runs entirely in your browser.</p></div></section>
+</main>
+
+<footer><div class="wrap"><a onclick="go('about')">About</a><a onclick="toast('Contact: hello@example.org')">Contact</a><a onclick="toast('Terms placeholder')">Terms</a><a onclick="toast('Privacy placeholder')">Privacy Policy</a><p>© 2026 Mziki Library. All rights reserved.</p></div></footer>
+
+<div class="modal" id="m-login"><div class="card"><h3 style="margin:0">Welcome back</h3><form onsubmit="login(event)"><label>Email</label><input type="email" required><label>Password</label><input type="password" required><div class="row" style="margin-top:14px"><button>Login</button><button type="button" class="g" onclick="modal('signup')">Sign Up</button><button type="button" class="o" onclick="modal()">Cancel</button></div><p class="mut"><a href="#" onclick="toast('Reset link sent (demo)');return false">Forgot password?</a></p></form></div></div>
+<div class="modal" id="m-signup"><div class="card"><h3 style="margin:0">Create account</h3><form onsubmit="login(event)"><label>Full name</label><input required><label>Email</label><input type="email" required><label>Password</label><input type="password" minlength="8" required><div class="row" style="margin-top:14px"><button class="g">Sign Up</button><button type="button" onclick="modal('login')">Login</button><button type="button" class="o" onclick="modal()">Cancel</button></div></form></div></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/notiflix@3.2.7/dist/notiflix-aio-3.2.7.min.js"></script>
+<script>
+const CATS={Gospel:['🕊️','#1677D2,#16A879'],Hymns:['🎼','#0B2545,#1677D2'],Worship:['🙌','#16A879,#1677D2'],Traditional:['🪘','#1d6e5a,#0B2545'],Contemporary:['🎧','#1677D2,#6a5acd'],'Choir Music':['🎶','#0B2545,#16A879'],Instrumental:['🎹','#2a5d9f,#16A879'],Other:['📜','#4a6a8a,#1677D2']};
+const V=(a,b,c,d)=>[['Verse 1',a],['Verse 2',b],['Chorus',c],['Verse 3',d]];
+const S=[
+{id:1,t:'Morning Light on the Hills',c:'A. Wanjiru',a:'Nairobi Voices',cat:'Hymns',d:'2026-11-10',n:842,v:V('The dawn climbs slowly over the hills,\nAnd the valley wakes to sing;\nEvery sparrow, every stream\nIs carrying the news of spring.','Through the night the watch was kept,\nThrough the storm a lamp stayed bright;\nNow the fields are gold with grace\nAnd the world is washed in light.','Rise, my heart, and greet the day,\nLay your burdens down;\nMorning light is on the hills,\nAnd mercy wears the crown.','When the evening shadows fall\nAnd the road grows long and steep,\nStill the light that found me once\nWill find me in my sleep.')},
+{id:2,t:'We Gather at the River Bend',c:'J. Otieno',a:'Kisumu Choir',cat:'Gospel',d:'2026-11-14',n:1210,v:V('We gather where the waters bend,\nWith voices clear and strong;\nThe old ones taught us how to stand\nAnd how to lift a song.','Bring your sorrow, bring your joy,\nBring the ones you love;\nThere is room beside the stream\nAnd a sky of peace above.','Sing it out, sing it loud,\nLet the whole wide valley hear;\nWe are not alone, we are not lost,\nFor love is always near.','And when the final sunset glows\nAcross the quiet shore,\nWe will sing the same sweet song\nAnd we will sing once more.')},
+{id:3,t:'Hold Me Steady',c:'M. Achieng',a:'Grace Mwangi',cat:'Worship',d:'2026-11-16',n:530,v:V('Hold me steady when the wind is high,\nHold me when I fall;\nYou are the quiet in the storm,\nThe answer to it all.','I have counted every fear,\nI have named them one by one;\nYou have walked me through the dark\nTill the morning had begun.','Hold me steady, hold me near,\nI will not be afraid;\nEvery breath a thankful prayer,\nEvery step a promise made.','So I lift these open hands,\nEmpty, yet so full;\nYou have been my strength and song\nAnd you always will.')},
+{id:4,t:'Harvest Dance of the Highlands',c:'Traditional',a:'Kikuyu Elders Ensemble',cat:'Traditional',d:'2026-10-28',n:690,v:V('Come, the maize is tall and golden,\nCome, the baskets wait;\nSing the song our mothers sang\nBeside the garden gate.','Drums begin, the dancers turn,\nFeet upon the ground;\nGratitude is in the air\nAnd the harvest all around.','Hey-ya, hey-ya, hear the call,\nBring the gladness in;\nHey-ya, hey-ya, one and all,\nLet the feast begin.','When the stars come out to listen\nAnd the fires burn low,\nWe will hum the old refrain\nAs the embers glow.')},
+{id:5,t:'New Day Rising',c:'P. Kamau',a:'The Crossroads Band',cat:'Contemporary',d:'2026-11-02',n:405,v:V('City lights are fading out,\nCoffee on the stove;\nAnother page, another chance,\nAnother road to rove.','Bus stop prayers and borrowed time,\nHeadphones turned up loud;\nSmall hope stitched in every seam\nOf the hurrying crowd.','New day rising, hear it ring,\nWe were made for more;\nOpen up the window wide\nAnd walk right through the door.','Evening comes, we come back home\nTired but not undone;\nThere is always one more song\nWhen the day is done.')},
+{id:6,t:'Alleluia for the Seasons',c:'S. Mutua',a:'St. Peter’s Choir',cat:'Choir Music',d:'2026-11-12',n:975,v:V('Alleluia for the spring,\nFor the first green leaf;\nAlleluia for the rain\nThat answers every grief.','Alleluia for the sun\nOf the long, bright days;\nAlleluia for the fruit\nAnd all the hands that raise.','Alleluia, alleluia,\nSopranos, tenors, all;\nAlleluia, alleluia,\nBass, alto, great and small.','Alleluia for the snow\nAnd the sleeping ground;\nAlleluia, for in rest\nNew life is always found.')},
+{id:7,t:'Quiet Waters (Prelude)',c:'D. Njoroge',a:'Anna Wekesa, piano',cat:'Instrumental',d:'2026-09-30',n:318,v:V('Instrumental piece with spoken\nintroduction for the choir.','Tempo: Andante, 72 bpm.\nKey: G major.','Dynamics rise gently through\nbars 9 to 16.','Fermata on the final chord;\nhold and release together.')},
+{id:8,t:'Walk With Me, Friend',c:'R. Chebet',a:'Eldoret Youth Choir',cat:'Gospel',d:'2026-11-17',n:150,v:V('Walk with me, friend, the way is long,\nBut the road is better shared;\nTwo can carry what one can’t bear\nWhen someone else has cared.','Over the hills and through the rain,\nHand in hand we go;\nEvery step a little song\nOf all we’ve come to know.','Walk with me, friend, walk with me,\nTill the journey’s through;\nI’ll be there to hold your hand\nAs you would hold mine, too.','At the end of every mile\nA door will open wide;\nAnd the ones who walked together\nWill be welcomed in with pride.')}
+];
+const $=s=>document.querySelector(s),pp=4;let cur=null,page=0,fs=17,cat='All',pageN=1,amt=500,user=false,after=null;
+const cov=s=>`<div class="cov" style="background:linear-gradient(135deg,${CATS[s.cat][1]})">${CATS[s.cat][0]}</div>`;
+const card=s=>`<div class="card">${cov(s)}<div class="bd"><span class="tag">${s.cat}</span><h3>${s.t}</h3><div class="mut">${s.c} · ${s.a}</div><div class="mut">${s.d} · ⬇ ${s.n}</div><div class="row" style="margin-top:10px"><button class="sm" onclick="read(${s.id})">View Lyrics</button><button class="sm o" onclick="cur=S.find(x=>x.id==${s.id});dl('pdf')">Download</button></div></div></div>`;
+if(window.Notiflix)Notiflix.Notify.init({position:'right-bottom',borderRadius:'12px',fontSize:'15px',timeout:2600,clickToClose:true,success:{background:'#16A879'},info:{background:'#1677D2'},failure:{background:'#c0392b'}});
+function toast(m,t='info'){window.Notiflix?Notiflix.Notify[t](m):alert(m)}
+function go(v,anchor){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id=='v-'+v));scrollTo(0,0);if(v=='lib')render();if(anchor)setTimeout(()=>document.getElementById(anchor).scrollIntoView({behavior:'smooth'}),50)}
+function modal(n){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));if(n)$('#m-'+n).classList.add('on')}
+function need(v){user?go(v):(after=v,modal('login'),toast('Please log in to upload','failure'))}
+function login(e){e.preventDefault();user=true;$('#guest').classList.add('hid');$('#authed').classList.remove('hid');modal();toast('Signed in (demo)','success');if(after){go(after);after=null}}
+function logout(){Notiflix.Confirm.show('Logout','Sign out of your account?','Yes','Cancel',()=>doLogout(),()=>{},{okButtonBackground:'#1677D2'})}
+function doLogout(){user=false;$('#guest').classList.remove('hid');$('#authed').classList.add('hid');go('home')}
+function theme(){const g=document.body.classList.toggle('glass');$('#themeBtn').textContent=g?'Clean mode':'Glass mode'}
+function hsearch(){$('#q').value=$('#hs').value;cat='All';go('lib')}
+function sortBy(v){$('#so').value=v;go('lib')}
+function render(){
+ $('#chips').innerHTML=['All',...Object.keys(CATS)].map(c=>`<span class="chip ${c==cat?'on':''}" onclick="cat='${c}';pageN=1;render()">${c}</span>`).join('');
+ const q=$('#q').value.toLowerCase(),so=$('#so').value;
+ let r=S.filter(s=>(cat=='All'||s.cat==cat)&&(!q||(s.t+s.c+s.a+s.cat+s.v.map(x=>x[1]).join(' ')).toLowerCase().includes(q)));
+ r.sort((a,b)=>so=='pop'?b.n-a.n:so=='az'?a.t.localeCompare(b.t):b.d.localeCompare(a.d));
+ const pc=Math.max(1,Math.ceil(r.length/pp));pageN=Math.min(pageN,pc);
+ $('#libgrid').innerHTML=r.slice((pageN-1)*pp,pageN*pp).map(card).join('')||'<p class="mut">No music matches your search.</p>';
+ $('#pager').innerHTML=Array.from({length:pc},(_,i)=>`<button class="sm ${i+1==pageN?'':'o'}" onclick="pageN=${i+1};render()">${i+1}</button>`).join('')}
+function read(id){cur=S.find(s=>s.id==id);page=0;cur.n++;go('read');draw();docs()}
+function draw(){const s=cur,per=2,tot=Math.ceil(s.v.length/per);let h='';
+ if(!page)h+=`<h2>${s.t}</h2><div class="meta">Composer: ${s.c} · Artist: ${s.a}<br>Category: ${s.cat}</div><div style="height:2em"></div>`;
+ s.v.slice(page*per,page*per+per).forEach(([t,l])=>h+=`<h4>${t}</h4><p>${l}</p>`);
+ if(page==tot-1)h+=`<div class="note">♪ Annotation: sing the chorus a little softer on the final repeat.</div>`;
+ $('#paper').innerHTML=h;$('#paper').style.fontSize=fs+'px';$('#pgn').textContent=`— ${page+1} of ${tot} —`}
+function turn(d){const tot=Math.ceil(cur.v.length/2);page=Math.max(0,Math.min(tot-1,page+d));draw()}
+function fz(d){fs=Math.max(13,Math.min(28,fs+d));draw()}
+const D=()=>[['Lyrics PDF','pdf','48 KB','Printable lyrics booklet','📄'],['Sheet Music','pdf','210 KB','Four-part arrangement','🎼'],['Chord Sheet','txt','6 KB','Guitar and keyboard chords','🎸'],['Choir Practice Notes','txt','9 KB','Rehearsal markings by section','📝']];
+function docs(){$('#docs').innerHTML=D().map((d,i)=>`<div class="doc"><span class="i">${d[4]}</span><div><b>${d[0]}</b> <span class="tag">${d[1].toUpperCase()} · ${d[2]}</span><div class="mut">${d[3]}</div></div><button class="sm" onclick="dl('${d[1]}',${i})">Download</button></div>`).join('')}
+function lines(i){const s=cur,L=[s.t,'Composer: '+s.c,'Artist: '+s.a,''];if(i==2)L.push('[G]  [C]  [D]  [G]  (sample chord chart)','');if(i==1)L.push('Sheet music placeholder: demo only','');s.v.forEach(([t,l])=>{L.push(t.toUpperCase());l.split('\n').forEach(x=>L.push(x));L.push('')});return L}
+function mkPdf(L){const e=t=>t.replace(/[’‘]/g,"'").replace(/[()\\]/g,'\\$&').replace(/[^\x20-\x7E]/g,'');let c='BT /F1 12 Tf 60 780 Td 16 TL\n'+L.map(l=>`(${e(l)}) Tj T*`).join('\n')+'\nET';
+ const o=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 5 0 R/Resources<</Font<</F1 4 0 R>>>>>>','<</Type/Font/Subtype/Type1/BaseFont/Times-Roman>>',`<</Length ${c.length}>>\nstream\n${c}\nendstream`];
+ let p='%PDF-1.4\n',x=[];o.forEach((b,i)=>{x.push(p.length);p+=`${i+1} 0 obj\n${b}\nendobj\n`});const sx=p.length;
+ p+=`xref\n0 6\n0000000000 65535 f \n`+x.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${sx}\n%%EOF`;return new Blob([p],{type:'application/pdf'})}
+function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999)}
+function dl(t,i=0){const n=cur.t.replace(/\W+/g,'-').toLowerCase();save(t=='pdf'?mkPdf(lines(i)):new Blob([lines(i).join('\n')],{type:'text/plain'}),`${n}-${i}.${t}`);toast('Download started','success')}
+function dlAll(){D().forEach((d,i)=>setTimeout(()=>dl(d[1],i),i*350))}
+function share(){const u=location.href;navigator.share?navigator.share({title:cur.t,url:u}).catch(()=>{}):(navigator.clipboard&&navigator.clipboard.writeText(u),toast('Link copied'))}
+function up(e){e.preventDefault();toast('Submitted for approval (demo)','success');e.target.reset()}
+function don(e){e.preventDefault();toast(`STK push sent for KES ${$('#ca').value||amt} (demo, no real payment)`)}
+function setAmt(a){amt=a;$('#ca').value='';$('#amts').innerHTML=[200,500,1000,2500].map(x=>`<span class="chip ${x==amt?'on':''}" onclick="setAmt(${x})">KES ${x}</span>`).join('')}
+$('#feat').innerHTML=[...S].sort((a,b)=>b.n-a.n).slice(0,4).map(card).join('');
+$('#recent').innerHTML=[...S].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4).map(card).join('');
+$('#catgrid').innerHTML=Object.entries(CATS).map(([k,v])=>`<div class="card" style="cursor:pointer" onclick="cat='${k}';go('lib')"><div class="cov" style="height:80px;background:linear-gradient(135deg,${v[1]})">${v[0]}</div><div class="bd"><b>${k}</b><div class="mut">${S.filter(s=>s.cat==k).length} items</div></div></div>`).join('');
+$('#upcat').innerHTML=Object.keys(CATS).map(k=>`<option>${k}</option>`).join('');setAmt(500);
+</script>
+</body>
+</html>

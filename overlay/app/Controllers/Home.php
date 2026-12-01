@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\CategoryModel;
+use App\Models\MusicModel;
+use Config\Database;
+use Throwable;
+
+class Home extends BaseController
+{
+    public function index(): string
+    {
+        $music = new MusicModel();
+        $ids   = array_slice((array) session()->get('recent_ids'), 0, 4);
+
+        return view('home/index', [
+            'title'      => 'Discover, Read & Download Music Lyrics',
+            'featured'   => $music->featured(4),
+            'popular'    => $music->popular(4),
+            'recent'     => $music->recent(4),
+            'viewed'     => $music->byIds($ids),
+            'categories' => (new CategoryModel())->withCounts(),
+        ]);
+    }
+
+    /** Verifies the PostgreSQL connection and required extensions. */
+    public function health()
+    {
+        try {
+            $db   = Database::connect();
+            $ver  = $db->query('SELECT version() AS v')->getRow()->v;
+            $exts = array_column($db->query("SELECT extname FROM pg_extension WHERE extname IN ('pgcrypto','pg_trgm','unaccent')")->getResultArray(), 'extname');
+            $ok   = count($exts) === 3;
+
+            return $this->response->setStatusCode($ok ? 200 : 503)->setJSON(['status' => $ok ? 'ok' : 'missing_extensions', 'postgres' => $ver, 'extensions' => $exts]);
+        } catch (Throwable $e) {
+            log_message('error', 'Health check failed: ' . $e->getMessage());
+
+            return $this->response->setStatusCode(503)->setJSON(['status' => 'db_error']);
+        }
+    }
+}

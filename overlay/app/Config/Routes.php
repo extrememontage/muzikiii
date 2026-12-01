@@ -1,0 +1,132 @@
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+$routes->setAutoRoute(false);
+
+// Public site (Phase 5)
+$routes->get('/', 'Home::index');
+$routes->get('health', 'Home::health');
+$routes->get('music', 'Music::index');
+$routes->get('music/(:segment)/cover', 'Music::cover/$1');
+$routes->get('music/(:segment)/download-all', 'Documents::downloadAll/$1');
+$routes->get('lyrics/(:segment)', 'Lyrics::show/$1');
+$routes->get('lyrics/(:segment)/pdf', 'Lyrics::pdf/$1');
+$routes->get('documents/(:segment)/download', 'Documents::download/$1');
+$routes->get('documents/(:segment)/preview', 'Documents::preview/$1');
+$routes->get('music/(:segment)', 'Music::show/$1');
+$routes->post('music/(:segment)/favorite', 'Music::favorite/$1', ['filter' => 'auth']);
+$routes->get('categories/(:segment)', 'Music::category/$1');
+$routes->get('category-image/(:segment)', 'Music::categoryImage/$1');
+$routes->get('favorites', 'Music::favorites', ['filter' => 'auth']);
+$routes->get('about', 'Pages::show/about');
+$routes->get('terms', 'Pages::show/terms');
+$routes->get('privacy', 'Pages::show/privacy');
+$routes->get('page/(:segment)', 'Pages::show/$1');
+$routes->get('donate', 'Pages::soon/donations');
+$routes->get('sitemap.xml', 'Seo::sitemap');
+$routes->get('robots.txt', 'Seo::robots');
+
+// Authentication (Phase 4)
+$routes->group('', ['filter' => 'guest'], static function ($routes) {
+    $routes->get('login', 'Auth::login');
+    $routes->post('login', 'Auth::attemptLogin');
+    $routes->get('register', 'Auth::register');
+    $routes->post('register', 'Auth::attemptRegister');
+    $routes->get('forgot-password', 'Auth::forgot');
+    $routes->post('forgot-password', 'Auth::attemptForgot');
+});
+$routes->get('reset-password/(:segment)', 'Auth::reset/$1');
+$routes->post('reset-password', 'Auth::attemptReset');
+$routes->get('verify-email/(:segment)', 'Auth::verifyEmail/$1');
+$routes->post('logout', 'Auth::logout', ['filter' => 'auth']);
+$routes->post('resend-verification', 'Auth::resendVerification', ['filter' => 'auth']);
+
+// Uploads (Phase 7), signed-in users with a verified email
+$routes->group('', ['filter' => 'auth'], static function ($routes) {
+    $routes->get('upload', 'Upload::create');
+    $routes->post('upload', 'Upload::store');
+    $routes->get('my-uploads', 'Upload::mine');
+    $routes->post('upload/documents/(:segment)/delete', 'Upload::deleteDocument/$1');
+    $routes->get('upload/(:segment)/edit', 'Upload::edit/$1');
+    $routes->post('upload/(:segment)/submit', 'Upload::submit/$1');
+    $routes->post('upload/(:segment)/delete', 'Upload::delete/$1');
+    $routes->post('upload/(:segment)', 'Upload::update/$1');
+});
+
+// Admin panel (Phase 8): editors and administrators; Users module is administrators only
+$routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'role:administrator,editor'], static function ($routes) {
+    $routes->get('/', 'Dashboard::index');
+    $routes->get('music', 'Music::index');
+    $routes->get('music/new', 'Music::create');
+    $routes->post('music', 'Music::store');
+    $routes->get('music/(:segment)/edit', 'Music::edit/$1');
+    $routes->post('music/(:segment)/(publish|unpublish|feature|delete)', 'Music::action/$1/$2');
+    $routes->post('music/(:segment)', 'Music::update/$1');
+    $routes->post('documents/(:segment)/replace', 'Music::replaceDocument/$1');
+    $routes->post('documents/(:segment)/delete', 'Music::deleteDocument/$1');
+    $routes->get('submissions', 'Submissions::index');
+    $routes->get('submissions/(:segment)', 'Submissions::review/$1');
+    $routes->post('submissions/(:segment)/decide', 'Submissions::decide/$1');
+    $routes->get('categories', 'Categories::index');
+    $routes->get('categories/new', 'Categories::create');
+    $routes->post('categories', 'Categories::store');
+    $routes->get('categories/(:segment)/edit', 'Categories::edit/$1');
+    $routes->post('categories/(:segment)/toggle', 'Categories::toggle/$1');
+    $routes->post('categories/(:segment)/delete', 'Categories::delete/$1');
+    $routes->post('categories/(:segment)', 'Categories::update/$1');
+});
+
+// Admin part 2: each group is guarded by a permission (editable in Roles & Permissions); super_admin always passes
+$adm = ['namespace' => 'App\Controllers\Admin'];
+$routes->group('admin', $adm + ['filter' => 'perm:users.manage'], static function ($routes) {
+    $routes->get('users', 'Users::index');
+    $routes->get('users/(:segment)/edit', 'Users::edit/$1');
+    $routes->post('users/(:segment)/delete', 'Users::delete/$1');
+    $routes->post('users/(:segment)', 'Users::update/$1');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:catalog.manage'], static function ($routes) {
+    $t = '(genres|artists|composers)';
+    $routes->get("catalog/$t", 'Catalog::index/$1');
+    $routes->get("catalog/$t/new", 'Catalog::create/$1');
+    $routes->post("catalog/$t", 'Catalog::store/$1');
+    $routes->get("catalog/$t/(:segment)/edit", 'Catalog::edit/$1/$2');
+    $routes->post("catalog/$t/(:segment)/delete", 'Catalog::delete/$1/$2');
+    $routes->post("catalog/$t/(:segment)", 'Catalog::update/$1/$2');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:documents.manage'], static function ($routes) {
+    $routes->get('documents', 'Documents::index');
+    $routes->post('documents/(:segment)/visibility', 'Documents::visibility/$1');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:music.edit'], static function ($routes) {
+    $routes->get('lyrics', 'Lyrics::index');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:music.feature'], static function ($routes) {
+    $routes->get('featured', 'Featured::index');
+    $routes->post('featured/add', 'Featured::add');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:reports.view'], static function ($routes) {
+    $routes->get('downloads', 'Downloads::index');
+    $routes->get('downloads/export', 'Downloads::export');
+    $routes->get('reports', 'Reports::index');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:roles.manage'], static function ($routes) {
+    $routes->get('roles', 'Roles::index');
+    $routes->post('roles', 'Roles::save');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:settings.manage'], static function ($routes) {
+    $routes->get('settings', 'Settings::index');
+    $routes->post('settings', 'Settings::save');
+    $routes->get('pages', 'Pages::index');
+    $routes->get('pages/new', 'Pages::create');
+    $routes->post('pages', 'Pages::store');
+    $routes->get('pages/(:segment)/edit', 'Pages::edit/$1');
+    $routes->post('pages/(:segment)/delete', 'Pages::delete/$1');
+    $routes->post('pages/(:segment)', 'Pages::update/$1');
+});
+$routes->group('admin', $adm + ['filter' => 'perm:logs.view'], static function ($routes) {
+    $routes->get('logs', 'Logs::index');
+});
+
+// Phase 9: donations (admin donations screen and the public donate flow)
