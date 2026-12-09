@@ -28,6 +28,9 @@ The code runs unchanged on PostgreSQL 13+, MySQL 8.0.16+ or MariaDB 10.4+. Detai
 ## Auto-deploy from GitHub
 Every push to `main` that passes CI builds ready-to-run releases (branches `release` and `release-shared`) and can upload them by SSH or FTP. Servers (aaPanel, Hostinger hPanel, Apache, Nginx) pick them up by webhook, cron or hPanel Git. See `docs/auto-deploy.md`.
 
+## aaPanel + Nginx without Docker
+`docs/aapanel-nginx.md`: install straight into the site folder and auto-update from GitHub.
+
 ## Docker on aaPanel (production)
 `docker-compose.aapanel.yml` + `docs/aapanel-docker.md`: MariaDB and the app in Docker behind aaPanel's Nginx with SSL.
 

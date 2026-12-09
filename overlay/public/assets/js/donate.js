@@ -33,7 +33,7 @@
     if (Object.keys(errs).length) { err(errs); return; }
     const btn = $('donateBtn'); btn.disabled = true;
     try {
-      const d = await api(form.action, { method: 'POST', body: new FormData(form) });
+      const d = await api(form.getAttribute('action'), { method: 'POST', body: new FormData(form) });
       $('waitRef').textContent = d.reference; show('waitCard'); notify('info', d.message); poll(d.reference);
     } catch (x) { err(x && x.errors); }
     btn.disabled = false;

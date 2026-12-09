@@ -24,14 +24,17 @@ Pick **one** method per site (do not mix a git clone with SSH/FTP uploads).
 
 ---
 ## A. aaPanel site (Apache or Nginx) and plain Apache/Nginx servers
+**aaPanel with Nginx, step by step: `docs/aapanel-nginx.md`** (includes the aaPanel-specific traps such as the disabled `putenv` function). The summary:
+
 Needs PHP 8.2+ with `intl`, `mbstring`, `mysqli` or `pgsql`, `zip`, `fileinfo`, `gd`, `curl`, and `git` on the server.
 
 **First install (once)**
 1. aaPanel: **Website > Add site** (PHP site) and **Database > Add** (or any MySQL/PostgreSQL you have). In the site settings set **Running directory** to `/public`. Add this to *Pseudo-static* (Nginx): `location / { try_files $uri $uri/ /index.php?$args; }` (Apache sites already get it from `public/.htaccess`).
-2. In the site folder (empty it first: delete aaPanel's default `index.html`), as the site's PHP user (aaPanel: `www`):
+2. In the site folder (this form works even though aaPanel left a default page there), then `chown -R www:www .`:
 ```
 cd /www/wwwroot/your-site
-git clone -b release --depth 1 https://github.com/OWNER/REPO.git .
+git init -q -b release && git remote add origin https://github.com/OWNER/REPO.git
+git fetch --depth 1 origin release && git checkout -f -B release FETCH_HEAD
 cp .env.example .env
 ```
 3. Edit `.env`: `CI_ENVIRONMENT = production`, `app.baseURL = 'https://your-domain/'`, the `database.default.*` lines, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `INSTALL_TOKEN` (24+ random characters).

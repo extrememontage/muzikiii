@@ -28,7 +28,7 @@
     let timer, ctl;
     const run = async () => {
       const qs = new URLSearchParams(new FormData(form)); [...qs.keys()].forEach(k => { if (!qs.get(k)) qs.delete(k); });
-      const url = form.action + (qs.toString() ? '?' + qs : '');
+      const url = form.getAttribute('action') + (qs.toString() ? '?' + qs : '');
       ctl?.abort(); ctl = new AbortController(); box.style.opacity = .5;
       try {
         const r = await fetch(url + (qs.toString() ? '&' : '?') + 'partial=1', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: ctl.signal });

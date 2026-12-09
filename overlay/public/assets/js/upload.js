@@ -30,7 +30,7 @@
         const fd = new FormData(form); fd.set('action', action);
         const btns = form.querySelectorAll('button[type=submit]'); btns.forEach(b => b.disabled = true);
         const prog = document.getElementById('prog'), bar = prog.firstElementChild; prog.classList.remove('d-none'); bar.style.width = '0%';
-        const x = new XMLHttpRequest(); x.open('POST', form.action);
+        const x = new XMLHttpRequest(); x.open('POST', form.getAttribute('action'));
         x.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); x.setRequestHeader('X-CSRF-TOKEN', meta('csrf-hash')); x.setRequestHeader('Accept', 'application/json');
         x.upload.onprogress = ev => { if (ev.lengthComputable) bar.style.width = Math.round(ev.loaded / ev.total * 100) + '%'; };
         x.onload = () => {

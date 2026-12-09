@@ -20,7 +20,25 @@ rm -f .gitignore
 mkdir -p writable/{cache,logs,session,uploads,debugbar,backups}
 for d in writable/*/; do : > "$d/index.html"; done
 printf '%s\n%s\n' "$ID" "$(date -u +%FT%TZ)" > RELEASE
+# .env.example inside the release is a production template (MySQL/MariaDB; for PostgreSQL change the database lines)
 cp "$HERE/.env.example" .env.example
+setenv() { grep -v -E "^$(printf '%s' "$1" | sed 's/\./\\./g') *=" .env.example > .env.example.tmp || true; printf '%s = %s\n' "$1" "$2" >> .env.example.tmp; mv .env.example.tmp .env.example; }
+setenv CI_ENVIRONMENT production
+setenv app.baseURL "'https://YOUR-DOMAIN.com/'"
+setenv app.forceGlobalSecureRequests true
+setenv database.default.DBDriver MySQLi
+setenv database.default.hostname 127.0.0.1
+setenv database.default.port 3306
+setenv database.default.charset utf8mb4
+setenv database.default.DBCollat utf8mb4_unicode_ci
+setenv database.default.password "'CHANGE-ME'"
+setenv cookie.secure true
+setenv cookie.httponly true
+setenv cookie.samesite Lax
+setenv logger.threshold 4
+setenv ADMIN_PASSWORD "'CHANGE-ME-then-remove-after-install'"
+setenv INSTALL_TOKEN PUT-A-LONG-RANDOM-VALUE-OF-24-OR-MORE-CHARACTERS-HERE
+printf '%s\n' "# Automatic updates by webhook (docs/auto-deploy.md): uncomment and use 32+ random characters" "# deploy.webhookSecret = " >> .env.example
 mkdir -p deploy && cp "$HERE/deploy/server-pull.sh" deploy/ && cp "$HERE/deploy/webhook/hook.php" deploy/hook.php
 sha256sum vendor/composer/installed.json | cut -d' ' -f1 > vendor/.lockhash
 

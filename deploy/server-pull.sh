@@ -13,7 +13,10 @@ GIT="git -c safe.directory=$DIR"
 $GIT fetch --depth 1 origin "$BRANCH"
 if [ "$($GIT rev-parse HEAD 2>/dev/null || true)" = "$($GIT rev-parse FETCH_HEAD)" ]; then echo "already up to date"; exit 0; fi
 $GIT reset --hard FETCH_HEAD
+# Run as root (aaPanel cron does by default)? Give the files back to the site's user so PHP can write logs and cache.
+[ "$(id -u)" = "0" ] && chown -R --reference="$DIR" "$DIR" 2>/dev/null || true
 php spark deploy:post
+[ "$(id -u)" = "0" ] && chown -R --reference="$DIR" "$DIR" 2>/dev/null || true
 # Optional: DEPLOY_RELOAD="sudo -n systemctl reload php8.3-fpm" (set in the environment or cron line)
 [ -n "${DEPLOY_RELOAD:-}" ] && { bash -c "$DEPLOY_RELOAD" || echo "reload command failed (ignored)"; }
 echo "$(date -u +%FT%TZ) done: $(cat RELEASE | head -1)"

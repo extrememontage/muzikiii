@@ -40,7 +40,7 @@
     const btn = f.querySelector('button[type=submit]'), lbl = btn.querySelector('.lbl'), old = lbl.textContent;
     btn.disabled = true; lbl.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Please wait…';
     try {
-      const d = await api(f.action, { method: 'POST', body: new FormData(f) });
+      const d = await api(f.getAttribute('action'), { method: 'POST', body: new FormData(f) });
       notify('success', d.message);
       if (d.redirect) setTimeout(() => location.href = d.redirect, 700); else f.reset();
     } catch (err) { show(f, err && err.errors); }

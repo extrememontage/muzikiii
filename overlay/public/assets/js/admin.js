@@ -31,7 +31,7 @@
       const fd = new FormData(f); if (sub && sub.name) fd.set(sub.name, sub.value);
       const btns = f.querySelectorAll('button[type=submit]'); btns.forEach(b => b.disabled = true);
       try {
-        const d = await api(f.action, { method: 'POST', body: fd });
+        const d = await api(f.getAttribute('action'), { method: 'POST', body: fd });
         if (d.redirect) location.href = d.redirect; else { notify('success', d.message); setTimeout(() => location.reload(), 600); }
       } catch (err) { show(f, err && err.errors); const first = f.querySelector('.is-invalid'); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       btns.forEach(b => b.disabled = false);

@@ -241,4 +241,7 @@ jobs:
           git ls-files | grep -q '^vendor/autoload.php$'
           git ls-files | grep -q '^writable/cache/index.html$'
           git ls-files | grep -q '^RELEASE$'
-
+      - name: No raw form.action in JavaScript
+        run: |
+          # A control named "action" (the Save draft / Submit buttons) makes form.action an element, not the URL
+          ! grep -rnE "(form|[^A-Za-z.]f)\.action\b" overlay/public/assets/js
