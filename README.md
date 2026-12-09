@@ -25,6 +25,12 @@ The Docker stack uses PHP's built-in server and is for development and demos. Fo
 ## Choosing the database
 The code runs unchanged on PostgreSQL 13+, MySQL 8.0.16+ or MariaDB 10.4+. Details and differences: [`docs/database.md`](docs/database.md). Shared hosts such as Hostinger offer MySQL only, so use the MySQL path there.
 
+## Auto-deploy from GitHub
+Every push to `main` that passes CI builds ready-to-run releases (branches `release` and `release-shared`) and can upload them by SSH or FTP. Servers (aaPanel, Hostinger hPanel, Apache, Nginx) pick them up by webhook, cron or hPanel Git. See `docs/auto-deploy.md`.
+
+## Docker on aaPanel (production)
+`docker-compose.aapanel.yml` + `docs/aapanel-docker.md`: MariaDB and the app in Docker behind aaPanel's Nginx with SSL.
+
 ## Publishing this repository
 1. Create an **empty** repository on GitHub (no README or licence).
 2. From this folder run `bash scripts/publish.sh https://github.com/YOUR_USER/YOUR_REPO.git`. It fills in the links above, commits and pushes.

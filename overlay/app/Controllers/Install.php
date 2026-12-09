@@ -37,6 +37,7 @@ class Install extends BaseController
                 foreach (['RoleSeeder', 'CatalogSeeder', 'PagesSeeder', 'AdminSeeder'] as $s) { $seeder->call($s); }
             }
             Database::connect()->query(Dialect::upsert('website_settings', ['setting_key', 'setting_value'], ['setting_key'], ['setting_value']), ['installed', 'true']);
+            (new \App\Libraries\Release())->markDeployed();
             $ok = true;
         } catch (Throwable $e) {
             log_message('error', 'Installer failed: ' . $e->getMessage());

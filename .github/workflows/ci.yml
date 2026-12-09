@@ -213,3 +213,32 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: docker compose -f ${{ matrix.file }} logs --no-color
+
+  release-build:
+    name: Release build (standard + shared hosting layouts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: intl, mbstring, zip, fileinfo, curl, gd
+          tools: composer:v2
+      - run: bash scripts/build-release.sh dist/release
+      - name: Layouts and git rules behave
+        run: |
+          set -e
+          for f in $(find dist/release -path '*/app/*' -name '*.php'); do php -l "$f" >/dev/null; done
+          # CodeIgniter boots from the built tree and knows the new command and filter
+          (cd dist/release/standard && php spark list | grep -q "deploy:post")
+          grep -q "../mziki/app/Config/Paths.php" dist/release/shared/public_html/index.php
+          # runtime files and .env must never be tracked, vendor/ and the skeleton must be
+          cd dist/release/standard
+          git init -q -b t && git config user.email a@b && git config user.name t
+          echo "X=1" > .env; echo s > writable/session/ci_x; echo b > writable/backups/env-1.bak
+          git add -A
+          [ "$(git ls-files | grep -cE '^\.env$|ci_x|env-1.bak')" = "0" ]
+          git ls-files | grep -q '^vendor/autoload.php$'
+          git ls-files | grep -q '^writable/cache/index.html$'
+          git ls-files | grep -q '^RELEASE$'
+

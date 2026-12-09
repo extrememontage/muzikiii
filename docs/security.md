@@ -19,6 +19,9 @@
 ## Credentials from the browser
 Super Admins can edit database, email and M-Pesa credentials in the admin panel (`docs/system-settings.md`). Controls: Super Admin only, current-password re-check on every save, rate limits, secrets never sent back to the browser, values with newlines or `${` rejected, key names (not values) audited, automatic `.env` backups with `php spark env:restore`. It requires `.env` to be writable by the web server; leave it read-only if you prefer SSH-only changes.
 
+## Auto-deploy
+See `docs/auto-deploy.md` (HMAC-checked webhook that is off unless a secret is set, secrets kept in GitHub, release branches without `.env`, branch protection advice).
+
 ## Tests
 `overlay/tests/unit` (PHPUnit, run in CI; includes `.env` read/write/undo round trips): lyrics parsing and pagination, PDF structure, upload validation (disguised files rejected), phone number handling, safe page rendering. CI also installs the app on PostgreSQL, MySQL and MariaDB, signs in as admin, opens every admin page and simulates M-Pesa callbacks (wrong secret, wrong amount, repeated callback, cancel). `composer audit` checks dependencies for known vulnerabilities.
 

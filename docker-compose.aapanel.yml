@@ -1,0 +1,60 @@
+# Production stack for aaPanel (or any server with Docker). MariaDB + the app, listening on 127.0.0.1:8080 only.
+# aaPanel's Nginx (a reverse-proxy website with SSL) is the public entrance. See docs/aapanel-docker.md.
+# Copy .env.aapanel.example to .env next to this file and fill it in:  docker compose -f docker-compose.aapanel.yml up -d --build
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: mziki
+      MARIADB_USER: mziki
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DB_DRIVER: MySQLi
+      DB_PORT: "3306"
+      DB_HOST: db
+      DB_NAME: mziki
+      DB_USER: mziki
+      DB_PASSWORD: ${DB_PASSWORD}
+      APP_BASE_URL: ${APP_BASE_URL:?set APP_BASE_URL (https://your-domain/) in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      SEED_DEMO: ${SEED_DEMO:-0}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_CRYPTO: ${SMTP_CRYPTO:-tls}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@example.org}
+      MPESA_ENV: ${MPESA_ENV:-sandbox}
+      MPESA_CONSUMER_KEY: ${MPESA_CONSUMER_KEY:-}
+      MPESA_CONSUMER_SECRET: ${MPESA_CONSUMER_SECRET:-}
+      MPESA_SHORTCODE: ${MPESA_SHORTCODE:-174379}
+      MPESA_PASSKEY: ${MPESA_PASSKEY:-}
+      MPESA_CALLBACK_SECRET: ${MPESA_CALLBACK_SECRET:-}
+      MPESA_CALLBACK_URL: ${MPESA_CALLBACK_URL:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./overlay:/overlay:ro
+      - appwritable:/var/www/app/writable
+
+volumes:
+  mysqldata:
+  appwritable:

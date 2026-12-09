@@ -1,0 +1,144 @@
+name: Release and deploy
+
+# Runs after CI passes on main (or by hand: Actions > Release and deploy > Run workflow).
+# 1. Builds ready-to-run releases and publishes them to the branches "release" and "release-shared".
+#    Servers/panels (aaPanel, hPanel Git, any Apache/Nginx host) can pull those branches: see docs/auto-deploy.md.
+# 2. If you add the secrets below, also pushes the release straight to your server over SSH or FTP.
+#
+# Optional repository SECRETS (Settings > Secrets and variables > Actions):
+#   SSH  : DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_KNOWN_HOSTS (output of: ssh-keyscan -p PORT host)
+#   FTP  : FTP_HOST, FTP_USER, FTP_PASSWORD
+# Optional repository VARIABLES:
+#   DEPLOY_PATH, DEPLOY_PORT, DEPLOY_LAYOUT (standard|shared), DEPLOY_PHP, DEPLOY_RELOAD, DEPLOY_URL (site address, for the final check)
+#   FTP_DIR, FTP_PORT, FTP_PROTOCOL (ftps|sftp|ftp), FTP_VERIFY_CERT
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      ssh: ${{ steps.targets.outputs.ssh }}
+      ftp: ${{ steps.targets.outputs.ftp }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: meta
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: intl, mbstring, zip, fileinfo, curl, gd
+          tools: composer:v2
+      - name: Build releases
+        run: RELEASE_ID="${{ steps.meta.outputs.sha }}" bash scripts/build-release.sh dist/release
+      - name: Check the build runs
+        run: |
+          for f in $(find dist/release/standard/app -name '*.php'); do php -l "$f" > /dev/null || exit 1; done
+          test -f dist/release/standard/vendor/autoload.php
+          test -f dist/release/shared/public_html/index.php
+      - name: Which direct targets are configured?
+        id: targets
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_HOST }}
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+        run: |
+          echo "ssh=$([ -n "$SSH_HOST" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "ftp=$([ -n "$FTP_HOST" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Publish release branches
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          publish() { # $1 = folder, $2 = branch
+            ( cd "dist/release/$1"
+              git init -q -b "$2"
+              git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add -A
+              git commit -q -m "Release ${SHA:0:12} ($1 layout)"
+              git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+              git push -q --force origin "HEAD:refs/heads/$2" )
+          }
+          publish standard release
+          publish shared release-shared
+          echo "Published branches: release (standard layout) and release-shared (hPanel layout)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.targets.outputs.ssh == 'true' || steps.targets.outputs.ftp == 'true'
+        with:
+          name: release
+          path: dist/release
+          include-hidden-files: true
+          retention-days: 3
+
+  deploy-ssh:
+    needs: build
+    if: needs.build.outputs.ssh == 'true'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      DEPLOY_LAYOUT: ${{ vars.DEPLOY_LAYOUT || 'standard' }}
+      DEPLOY_PHP: ${{ vars.DEPLOY_PHP || 'php' }}
+      DEPLOY_RELOAD: ${{ vars.DEPLOY_RELOAD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist/release
+      - name: Prepare SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          if [ -n "$KNOWN" ]; then printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          else echo "::warning::DEPLOY_KNOWN_HOSTS is not set; trusting the host key seen now (trust on first use)."; ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" > ~/.ssh/known_hosts; fi
+      - name: Deploy over SSH
+        run: bash scripts/deploy-ssh.sh dist/release
+      - name: Check the site reports the new release
+        if: vars.DEPLOY_URL != ''
+        run: bash scripts/verify-release.sh "${{ vars.DEPLOY_URL }}" "${{ needs.build.outputs.sha }}"
+
+  deploy-ftp:
+    needs: build
+    if: needs.build.outputs.ftp == 'true'
+    runs-on: ubuntu-latest
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST }}
+      FTP_USER: ${{ secrets.FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_DIR: ${{ vars.FTP_DIR || '/' }}
+      FTP_PORT: ${{ vars.FTP_PORT }}
+      FTP_PROTOCOL: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+      FTP_VERIFY_CERT: ${{ vars.FTP_VERIFY_CERT || 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist/release
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Deploy over FTP
+        run: bash scripts/deploy-ftp.sh dist/release
+      - name: Check the site reports the new release
+        if: vars.DEPLOY_URL != ''
+        run: bash scripts/verify-release.sh "${{ vars.DEPLOY_URL }}" "${{ needs.build.outputs.sha }}"

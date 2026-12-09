@@ -39,7 +39,7 @@ class Home extends BaseController
                 $ok   = true;
             }
 
-            $body = ['status' => $ok ? 'ok' : 'missing_extensions'];
+            $body = ['status' => $ok ? 'ok' : 'missing_extensions', 'release' => (new \App\Libraries\Release())->id() ?? 'dev'];
             if (ENVIRONMENT !== 'production') {
                 $body += ['driver' => $db->DBDriver, 'version' => $ver, 'extensions' => $exts];
             }
