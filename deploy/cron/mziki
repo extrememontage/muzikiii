@@ -1,0 +1,7 @@
+# /etc/cron.d/mziki  (edit the app path if you installed elsewhere)
+# Remove PHP session files older than a day (the framework keeps them inside writable/session)
+17 * * * * www-data find /var/www/mziki/writable/session -type f -mmin +1440 -delete
+# Remove expired cache files
+23 3 * * * www-data find /var/www/mziki/writable/cache -type f -mtime +2 -delete
+# Daily database backup at 02:30, kept for 14 days (see scripts/backup.sh)
+30 2 * * * root /opt/mziki-library/scripts/backup.sh /var/www/mziki /var/backups/mziki 14 >> /var/log/mziki-backup.log 2>&1

@@ -27,5 +27,5 @@ $section = static function (string $h, array $items, array $favs = []) {
 
 <?= $section('Recently added', $recent) ?>
 
-<section class="card don text-center p-5 mt-5"><h2 class="fw-bold">Keep the music free</h2><p class="mb-3">Donations pay for hosting, digitising hymn collections and supporting contributors.</p><div><a class="btn btn-light btn-lg" href="<?= site_url('donate') ?>">Donate Now</a></div></section>
+<?php if (setting('donations_enabled', true)) : ?><section class="card don text-center p-5 mt-5"><h2 class="fw-bold">Keep the music free</h2><p class="mb-3">Donations pay for hosting, digitising hymn collections and supporting contributors.</p><div><a class="btn btn-light btn-lg" href="<?= site_url('donate') ?>">Donate Now</a></div></section><?php endif ?>
 <?= $this->endSection() ?>

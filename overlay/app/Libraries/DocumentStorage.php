@@ -86,7 +86,7 @@ class DocumentStorage
         }
         for ($off = 1; $off <= $size; $off += self::CHUNK) {
             $row = $db->query('SELECT substring(file_data FROM ? FOR ?) AS c FROM music_documents WHERE id = ?', [$off, self::CHUNK, $doc['id']])->getRowArray();
-            echo pg_unescape_bytea($row['c']);
+            echo Dialect::blob($row['c']);
             flush();
             if (connection_aborted()) {
                 break;
@@ -103,7 +103,7 @@ class DocumentStorage
         $fh = fopen($path, 'wb');
         for ($off = 1; $off <= $size; $off += self::CHUNK) {
             $row = $db->query('SELECT substring(file_data FROM ? FOR ?) AS c FROM music_documents WHERE id = ?', [$off, self::CHUNK, $id])->getRowArray();
-            fwrite($fh, pg_unescape_bytea($row['c']));
+            fwrite($fh, Dialect::blob($row['c']));
         }
         fclose($fh);
     }
@@ -120,7 +120,7 @@ class DocumentStorage
         $db = Database::connect();
         $db->transStart();
         $db->query("INSERT INTO music_documents (id, music_id, document_title, description, original_filename, mime_type, file_extension, file_size, file_data, checksum, document_type, visibility, uploaded_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ''::bytea, ?, ?, ?, ?)",
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?)",
             [$id, $meta['music_id'], $meta['document_title'], $meta['description'] ?? null, mb_substr(basename($originalName), 0, 255), $mime, $ext, $size, $sum,
                 $meta['document_type'] ?? 'other', $meta['visibility'] ?? 'public', $meta['uploaded_by'] ?? null]);
         $this->appendChunks('music_documents', $id, $tmpPath);
@@ -160,7 +160,7 @@ class DocumentStorage
         $db = Database::connect();
         $fh = fopen($path, 'rb');
         while (! feof($fh) && ($buf = fread($fh, 1048576)) !== false && $buf !== '') {
-            $db->query("UPDATE $table SET file_data = file_data || decode(?, 'hex') WHERE id = ?", [bin2hex($buf), $id]);
+            $db->query("UPDATE $table SET file_data = " . Dialect::appendHex('file_data') . ' WHERE id = ?', [bin2hex($buf), $id]);
         }
         fclose($fh);
     }
@@ -172,15 +172,24 @@ class DocumentStorage
         if ($size > 5242880) {
             throw new RuntimeException('Cover image must be 5 MB or smaller.');
         }
+        $src = $this->cleanImage($tmpPath, $ext);
+        if ($src !== $tmpPath) {
+            $size = (int) filesize($src);
+            $sum  = hash_file('sha256', $src);
+            $mime = $ext === 'png' ? 'image/png' : 'image/jpeg';
+        }
         helper('uuid');
         $id = uuid_v4();
         $db = Database::connect();
         $db->transStart();
         $db->query("UPDATE music_images SET deleted_at = now() WHERE music_id = ? AND kind = 'cover' AND deleted_at IS NULL", [$musicId]);
         $db->query("INSERT INTO music_images (id, music_id, kind, original_filename, mime_type, file_extension, file_size, file_data, checksum, uploaded_by)
-                    VALUES (?, ?, 'cover', ?, ?, ?, ?, ''::bytea, ?, ?)", [$id, $musicId, mb_substr(basename($originalName), 0, 255), $mime, $ext, $size, $sum, $uploader]);
-        $this->appendChunks('music_images', $id, $tmpPath);
+                    VALUES (?, ?, 'cover', ?, ?, ?, ?, '', ?, ?)", [$id, $musicId, mb_substr(basename($originalName), 0, 255), $mime, $ext, $size, $sum, $uploader]);
+        $this->appendChunks('music_images', $id, $src);
         $db->transComplete();
+        if ($src !== $tmpPath) {
+            @unlink($src);
+        }
 
         return $id;
     }
@@ -191,9 +200,38 @@ class DocumentStorage
         [$ext, $mime, $size, $sum] = $this->inspect($tmpPath, $originalName);
         $db = Database::connect();
         $db->transStart();
-        $db->query("UPDATE music_documents SET original_filename = ?, mime_type = ?, file_extension = ?, file_size = ?, file_data = ''::bytea, checksum = ?, download_count = 0 WHERE id = ?",
+        $db->query("UPDATE music_documents SET original_filename = ?, mime_type = ?, file_extension = ?, file_size = ?, file_data = '', checksum = ?, download_count = 0 WHERE id = ?",
             [mb_substr(basename($originalName), 0, 255), $mime, $ext, $size, $sum, $id]);
         $this->appendChunks('music_documents', $id, $tmpPath);
         $db->transComplete();
+    }
+
+    /**
+     * Re-encodes an uploaded image with GD so metadata (EXIF, GPS) and anything hidden in the file is dropped.
+     * Returns the path of a new temporary file, or the original path when GD is not installed.
+     */
+    public function cleanImage(string $path, string $ext): string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return $path;
+        }
+        $info = @getimagesize($path);
+        if (! $info || $info[0] * $info[1] > 25000000) {
+            throw new RuntimeException('Image dimensions are too large (maximum about 25 megapixels).');
+        }
+        $img = @imagecreatefromstring((string) file_get_contents($path));
+        if (! $img) {
+            throw new RuntimeException('Invalid image file.');
+        }
+        $out = tempnam(sys_get_temp_dir(), 'img');
+        if ($ext === 'png') {
+            imagesavealpha($img, true);
+            imagepng($img, $out, 6);
+        } else {
+            imagejpeg($img, $out, 88);
+        }
+        imagedestroy($img);
+
+        return $out;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Admin;
 
+use App\Libraries\Dialect;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
@@ -15,15 +16,22 @@ class Users extends AdminBase
     {
         $q    = trim((string) $this->request->getGet('q'));
         $role = in_array($this->request->getGet('role'), self::ALL_ROLES, true) ? $this->request->getGet('role') : '';
-        $b = Database::connect()->table('users u')
-            ->select("u.id, u.name, u.email, u.status, u.email_verified_at, u.last_login_at, u.created_at, COALESCE(string_agg(r.name, ', ' ORDER BY r.name), '') AS roles", false)
-            ->join('user_roles ur', 'ur.user_id = u.id', 'left')->join('roles r', 'r.id = ur.role_id', 'left')->where('u.deleted_at', null)->groupBy('u.id');
+        $db = Database::connect();
+        $b  = $db->table('users u')->select('u.id, u.name, u.email, u.status, u.email_verified_at, u.last_login_at, u.created_at')->where('u.deleted_at', null);
         if ($q !== '') { $b->groupStart()->like('u.name', $q, 'both', null, true)->orLike('u.email', $q, 'both', null, true)->groupEnd(); }
-        if ($role !== '') { $b->where('EXISTS (SELECT 1 FROM user_roles x JOIN roles y ON y.id = x.role_id WHERE x.user_id = u.id AND y.slug = ' . Database::connect()->escape($role) . ')', null, false); }
-        $total = Database::connect()->query('SELECT count(*) AS n FROM (' . $b->getCompiledSelect(false) . ') t')->getRow('n');
+        if ($role !== '') { $b->where('EXISTS (SELECT 1 FROM user_roles x JOIN roles y ON y.id = x.role_id WHERE x.user_id = u.id AND y.slug = ' . $db->escape($role) . ')', null, false); }
+        $total = $b->countAllResults(false);
         $rows  = $b->orderBy('u.created_at', 'DESC')->limit(self::PER_PAGE, ($this->page() - 1) * self::PER_PAGE)->get()->getResultArray();
+        $names = [];
+        if ($rows) {
+            foreach ($db->table('user_roles ur')->select('ur.user_id, r.name')->join('roles r', 'r.id = ur.role_id')->whereIn('ur.user_id', array_column($rows, 'id'))->orderBy('r.name')->get()->getResultArray() as $x) {
+                $names[$x['user_id']][] = $x['name'];
+            }
+        }
+        foreach ($rows as &$r) { $r['roles'] = implode(', ', $names[$r['id']] ?? []); }
+        unset($r);
 
-        return view('admin/users/index', ['title' => 'Manage Users', 'rows' => $rows, 'q' => $q, 'role' => $role, 'roles' => self::ALL_ROLES, 'pager' => $this->pager((int) $total)]);
+        return view('admin/users/index', ['title' => 'Manage Users', 'rows' => $rows, 'q' => $q, 'role' => $role, 'roles' => self::ALL_ROLES, 'pager' => $this->pager($total)]);
     }
 
     public function edit(string $id): string
@@ -59,11 +67,14 @@ class Users extends AdminBase
             if (! $others) { return $this->done(false, 'There must be at least one active Super Admin.', null, [], 422); }
         }
         $db->transStart();
-        $db->query('UPDATE users SET name = ?, status = ?, email_verified_at = CASE WHEN ?::boolean THEN COALESCE(email_verified_at, now()) ELSE email_verified_at END WHERE id = ?',
-            [trim($this->request->getPost('name')), $status, $this->request->getPost('verified') === '1' ? 't' : 'f', $id]);
+        $db->query('UPDATE users SET name = ?, status = ? WHERE id = ?', [trim($this->request->getPost('name')), $status, $id]);
+        if ($this->request->getPost('verified') === '1') {
+            $db->query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?', [Dialect::now(), $id]);
+        }
         $db->query('DELETE FROM user_roles WHERE user_id = ?', [$id]);
         foreach ($final as $slug) {
-            $db->query('INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE slug = ?', [$id, $slug]);
+            $rid = $db->table('roles')->select('id')->where('slug', $slug)->get()->getRow('id');
+            if ($rid) { $db->query('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [$id, $rid]); }
         }
         $db->transComplete();
         $this->log('admin.user.updated', 'user', $id, ['status' => $status, 'roles' => $final]);

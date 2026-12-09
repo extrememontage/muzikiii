@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Dialect;
 use App\Libraries\AuthMailer;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -25,6 +26,9 @@ class Auth extends BaseController
         if (! $this->validate(['email' => 'required|valid_email|max_length[190]', 'password' => 'required|max_length[200]'])) {
             return $this->done(false, 'Enter a valid email and password.', null, $this->validator->getErrors(), 422);
         }
+        if (! service('throttler')->check('loginacct_' . md5(mb_strtolower(trim((string) $this->request->getPost('email')))), 6, 900)) {
+            return $this->done(false, 'Too many attempts for this account. Please wait 15 minutes or reset your password.', null, [], 429);
+        }
         $users = new UserModel();
         $user  = $users->findByEmail($this->request->getPost('email'));
         $pw    = (string) $this->request->getPost('password');
@@ -43,7 +47,7 @@ class Auth extends BaseController
             $users->update($user['id'], ['password_hash' => password_hash($pw, PASSWORD_DEFAULT)]);
         }
         $this->startSession($user, $users);
-        $users->update($user['id'], ['last_login_at' => date('c')]);
+        $users->update($user['id'], ['last_login_at' => Dialect::now()]);
         $this->log('login.success', $user['id']);
 
         return $this->done(true, 'Welcome back, ' . $user['name'] . '!', $this->intended());
@@ -97,8 +101,8 @@ class Auth extends BaseController
 
             return redirect()->to(session()->get('user_id') ? '/' : '/login');
         }
-        (new UserModel())->update($row['user_id'], ['email_verified_at' => date('c')]);
-        Database::connect()->table('email_verifications')->where('id', $row['id'])->update(['used_at' => date('c')]);
+        (new UserModel())->update($row['user_id'], ['email_verified_at' => Dialect::now()]);
+        Database::connect()->table('email_verifications')->where('id', $row['id'])->update(['used_at' => Dialect::now()]);
         if (session()->get('user_id') === $row['user_id']) {
             session()->set('verified', true);
         }
@@ -170,7 +174,7 @@ class Auth extends BaseController
         $db = Database::connect();
         $db->transStart();
         (new UserModel())->update($row['user_id'], ['password_hash' => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT)]);
-        $db->table('password_resets')->where('user_id', $row['user_id'])->where('used_at', null)->update(['used_at' => date('c')]);
+        $db->table('password_resets')->where('user_id', $row['user_id'])->where('used_at', null)->update(['used_at' => Dialect::now()]);
         $db->transComplete();
         $this->log('password.reset', $row['user_id']);
         helper('notify');
@@ -221,7 +225,7 @@ class Auth extends BaseController
         $db->table($table)->where('user_id', $userId)->where('used_at', null)->delete();
         $raw = bin2hex(random_bytes(32));
         helper('uuid');
-        $db->table($table)->insert($extra + ['id' => uuid_v4(), 'user_id' => $userId, 'token_hash' => hash('sha256', $raw), 'expires_at' => date('c', time() + $ttl)]);
+        $db->table($table)->insert($extra + ['id' => uuid_v4(), 'user_id' => $userId, 'token_hash' => hash('sha256', $raw), 'expires_at' => Dialect::now(time() + $ttl)]);
 
         return $raw;
     }
@@ -232,7 +236,7 @@ class Auth extends BaseController
             return null;
         }
 
-        return Database::connect()->table($table)->where('token_hash', hash('sha256', $raw))->where('used_at', null)->where('expires_at >', date('c'))->get()->getRowArray();
+        return Database::connect()->table($table)->where('token_hash', hash('sha256', $raw))->where('used_at', null)->where('expires_at >', Dialect::now())->get()->getRowArray();
     }
 
     private function consumeToken(string $table, string $raw): ?array

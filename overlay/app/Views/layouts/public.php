@@ -28,7 +28,7 @@
       <li class="nav-item"><a class="nav-link" href="<?= site_url('/') ?>#categories">Categories</a></li>
       <li class="nav-item"><a class="nav-link" href="<?= site_url('music?sort=new') ?>">Recently Added</a></li>
       <li class="nav-item"><a class="nav-link" href="<?= site_url('about') ?>">About</a></li>
-      <li class="nav-item"><a class="nav-link" href="<?= site_url('donate') ?>">Donate</a></li>
+      <?php if (setting('donations_enabled', true)) : ?><li class="nav-item"><a class="nav-link" href="<?= site_url('donate') ?>">Donate</a></li><?php endif ?>
     </ul>
     <div class="d-flex gap-2 align-items-center flex-wrap">
       <button class="btn btn-sm btn-outline-primary" id="designBtn" type="button" title="Switch design"><i class="bi bi-palette"></i> <span>Design</span></button>

@@ -21,8 +21,7 @@ class Dashboard extends AdminBase
 
         return view('admin/dashboard', [
             'title' => 'Dashboard', 'stats' => $stats,
-            'daily' => $db->query("SELECT g::date AS day, count(dl.id) AS n FROM generate_series(current_date - 13, current_date, interval '1 day') g
-                                   LEFT JOIN downloads dl ON dl.created_at::date = g::date GROUP BY g ORDER BY g")->getResultArray(),
+            'daily' => $this->daily($db, date('Y-m-d', strtotime('-13 days')), date('Y-m-d')),
             'top' => $db->query("SELECT title, slug, download_count FROM music WHERE status = 'published' AND deleted_at IS NULL ORDER BY download_count DESC LIMIT 5")->getResultArray(),
             'pending' => $db->query("SELECT s.id, m.title, u.name, s.created_at FROM upload_submissions s JOIN music m ON m.id = s.music_id JOIN users u ON u.id = s.submitted_by
                                      WHERE s.status = 'pending' ORDER BY s.created_at LIMIT 5")->getResultArray(),

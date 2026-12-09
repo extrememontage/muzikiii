@@ -54,9 +54,9 @@ class Catalog extends AdminBase
         if ($db->table($type)->where('lower(name)', mb_strtolower($name))->where('id !=', $self)->where('deleted_at', null)->countAllResults()) {
             return $this->done(false, 'Please fix the highlighted fields.', null, ['name' => 'This name already exists.'], 422);
         }
-        $active = $this->request->getPost('is_active') === '1' ? 't' : 'f';
+        $active = $this->request->getPost('is_active') === '1';
         if ($row) {
-            $sql = "UPDATE $type SET name = ?, {$c['desc']} = ?" . ($c['active'] ? ', is_active = ?::boolean' : '') . ' WHERE id = ?';
+            $sql = "UPDATE $type SET name = ?, {$c['desc']} = ?" . ($c['active'] ? ', is_active = ?' : '') . ' WHERE id = ?';
             $db->query($sql, $c['active'] ? [$name, $desc, $active, $row['id']] : [$name, $desc, $row['id']]);
             $id = $row['id'];
         } else {
@@ -65,7 +65,7 @@ class Catalog extends AdminBase
             $base = url_title($name, '-', true) ?: 'item';
             $slug = $base;
             while ($db->table($type)->where('slug', $slug)->countAllResults()) { $slug = $base . '-' . bin2hex(random_bytes(2)); }
-            $db->query("INSERT INTO $type (id, name, slug, {$c['desc']}" . ($c['active'] ? ', is_active' : '') . ') VALUES (?, ?, ?, ?' . ($c['active'] ? ', ?::boolean' : '') . ')',
+            $db->query("INSERT INTO $type (id, name, slug, {$c['desc']}" . ($c['active'] ? ', is_active' : '') . ') VALUES (?, ?, ?, ?' . ($c['active'] ? ', ?' : '') . ')',
                 $c['active'] ? [$id, $name, $slug, $desc, $active] : [$id, $name, $slug, $desc]);
         }
         $this->log('admin.' . $type . ($row ? '.updated' : '.created'), $type, $id);

@@ -18,13 +18,39 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
       - name: Lint every PHP file
-        run: find overlay -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find overlay docker scripts -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Shell scripts
         run: for f in setup.sh install.sh docker/entrypoint.sh scripts/*.sh; do bash -n "$f"; done
 
-  integration:
-    name: Install, migrate, seed and smoke-test
+  unit:
+    name: Unit tests and dependency audit
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: intl, mbstring, pgsql, pdo_pgsql, mysqli, pdo_mysql, zip, fileinfo, curl, gd
+          tools: composer:v2
+          coverage: none
+      - name: Create CodeIgniter project and apply overlay
+        run: |
+          composer create-project codeigniter4/appstarter app --no-interaction --prefer-dist
+          cp -r overlay/. app/
+      - name: PHPUnit
+        working-directory: app
+        run: vendor/bin/phpunit --testdox tests/unit
+      - name: Composer audit (known vulnerabilities in dependencies)
+        working-directory: app
+        run: composer audit --no-interaction
+
+  integration:
+    name: Install and smoke-test on ${{ matrix.db }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [postgres, mysql, mariadb]
     services:
       postgres:
         image: postgres:16
@@ -34,29 +60,57 @@ jobs:
           POSTGRES_PASSWORD: ci_password
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U mziki -d mziki" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U mziki -d mziki" --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: mziki
+          MYSQL_USER: mziki
+          MYSQL_PASSWORD: ci_password
+          MYSQL_ROOT_PASSWORD: root_password
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot_password" --health-interval 5s --health-timeout 5s --health-retries 30
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_DATABASE: mziki
+          MARIADB_USER: mziki
+          MARIADB_PASSWORD: ci_password
+          MARIADB_ROOT_PASSWORD: root_password
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: intl, mbstring, pgsql, pdo_pgsql, zip, fileinfo, curl
+          extensions: intl, mbstring, pgsql, pdo_pgsql, mysqli, pdo_mysql, zip, fileinfo, curl
           tools: composer:v2
       - name: Create CodeIgniter project and apply overlay
         run: |
           composer create-project codeigniter4/appstarter app --no-interaction --prefer-dist
           cp -r overlay/. app/
-          cp .env.example app/.env
-          sed -i "s/__DBPASS__/ci_password/" app/.env
-          echo "ADMIN_PASSWORD = Ci-Admin-12345" >> app/.env
-      - name: Enable PostgreSQL extensions
-        run: PGPASSWORD=ci_password psql -h 127.0.0.1 -U mziki -d mziki -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+      - name: Configure .env for ${{ matrix.db }}
+        working-directory: app
+        run: |
+          cp ../.env.example .env
+          setenv() { grep -v -E "^$(printf '%s' "$1" | sed 's/\./\\./g') *=" .env > .env.tmp || true; printf '%s = %s\n' "$1" "$2" >> .env.tmp; mv .env.tmp .env; }
+          setenv database.default.password ci_password
+          setenv ADMIN_PASSWORD Ci-Admin-12345
+          setenv mpesa.callbackSecret ci_callback_secret_1234567890
+          case "${{ matrix.db }}" in
+            postgres) PGPASSWORD=ci_password psql -h 127.0.0.1 -U mziki -d mziki -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;" ;;
+            mysql)    setenv database.default.DBDriver MySQLi; setenv database.default.port 3306; setenv database.default.charset utf8mb4; setenv database.default.DBCollat utf8mb4_unicode_ci ;;
+            mariadb)  setenv database.default.DBDriver MySQLi; setenv database.default.port 3307; setenv database.default.charset utf8mb4; setenv database.default.DBCollat utf8mb4_unicode_ci ;;
+          esac
       - name: Migrate and seed
         working-directory: app
         run: |
           php spark migrate --no-interaction
           php spark db:seed DatabaseSeeder
-          php spark routes | head -80
+          php spark routes | head -60
       - name: Start server
         working-directory: app
         run: |
@@ -65,15 +119,17 @@ jobs:
       - name: Smoke tests
         run: |
           set -e
-          check() { code=$(curl -s -o /tmp/out -w '%{http_code}' "http://127.0.0.1:8080$1"); echo "$1 -> $code (expected $2)"; [ "$code" = "$2" ] || { echo "FAILED: $1"; head -c 600 /tmp/out; exit 1; }; }
+          check() { code=$(curl -s -o /tmp/out -w '%{http_code}' "http://127.0.0.1:8080$1"); echo "$1 -> $code (expected $2)"; [ "$code" = "$2" ] || { echo "FAILED: $1"; head -c 800 /tmp/out; exit 1; }; }
           check /health 200
           check / 200
           check /music 200
           check "/music?q=river" 200
+          check "/music?q=morning" 200
           check /login 200
           check /register 200
           check /forgot-password 200
           check /about 200
+          check /donate 200
           check /robots.txt 200
           check /sitemap.xml 200
           check /music/morning-light-on-the-hills 200
@@ -82,30 +138,78 @@ jobs:
           head -c 5 /tmp/out | grep -q '%PDF' && echo "PDF header ok"
           check /admin 302
           check /my-uploads 302
+          check /install/not-a-real-token-not-a-real-token 404
           check /does-not-exist 404
-      - name: Upload server log on failure
+      - name: Donation callback and status flow (no Safaricom needed)
+        run: |
+          set -e
+          B=http://127.0.0.1:8080; SECRET=ci_callback_secret_1234567890
+          cb() { curl -s -o /tmp/cb.out -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$3" "$B/donations/callback/$1"; }
+          body() { echo "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"m1\",\"CheckoutRequestID\":\"$1\",\"ResultCode\":$2,\"ResultDesc\":\"test\",\"CallbackMetadata\":{\"Item\":[{\"Name\":\"Amount\",\"Value\":$3},{\"Name\":\"MpesaReceiptNumber\",\"Value\":\"$4\"},{\"Name\":\"PhoneNumber\",\"Value\":254700000000}]}}}}"; }
+          # wrong secret is rejected
+          [ "$(cb wrong_secret_wrong_secret_12345 x "$(body ws_CO_CI_TEST_1 0 500 CIRCPT0001)")" = "404" ]
+          # a payment with the right amount is marked paid, and a repeated callback changes nothing
+          ref=$(php scripts/ci-donation-test.php app/.env ws_CO_CI_TEST_1); echo "donation $ref"
+          [ "$(cb $SECRET x "$(body ws_CO_CI_TEST_1 0 500 CIRCPT0001)")" = "200" ]
+          curl -s $B/donate/status/$ref | tee /tmp/st.json; grep -q '"status":"paid"' /tmp/st.json
+          [ "$(cb $SECRET x "$(body ws_CO_CI_TEST_1 1032 0 X)")" = "200" ]
+          curl -s $B/donate/status/$ref | grep -q '"status":"paid"'
+          # wrong amount must not mark the donation as paid
+          ref2=$(php scripts/ci-donation-test.php app/.env ws_CO_CI_TEST_2)
+          [ "$(cb $SECRET x "$(body ws_CO_CI_TEST_2 0 1 CIRCPT0002)")" = "200" ]
+          curl -s $B/donate/status/$ref2 | grep -q '"status":"pending"'
+          # user cancelled
+          ref3=$(php scripts/ci-donation-test.php app/.env ws_CO_CI_TEST_3)
+          [ "$(cb $SECRET x "$(body ws_CO_CI_TEST_3 1032 0 X)")" = "200" ]
+          curl -s $B/donate/status/$ref3 | grep -q '"status":"cancelled"'
+          echo "donation flow ok"
+      - name: Login as the seeded admin and open admin pages
+        run: |
+          set -e
+          J=/tmp/cj; rm -f $J
+          tok=$(curl -s -c $J http://127.0.0.1:8080/login | grep -o 'name="csrf-hash" content="[^"]*"' | head -1 | sed 's/.*content="//;s/"//')
+          curl -s -b $J -c $J -o /tmp/login.json -w 'login -> %{http_code}\n' -H "X-Requested-With: XMLHttpRequest" -H "X-CSRF-TOKEN: $tok" \
+            -d "email=admin@example.org" -d "password=Ci-Admin-12345" http://127.0.0.1:8080/login
+          cat /tmp/login.json; echo
+          for p in /admin /admin/music /admin/lyrics /admin/documents /admin/submissions /admin/categories /admin/catalog/genres /admin/catalog/artists /admin/catalog/composers /admin/downloads /admin/reports /admin/users /admin/roles /admin/pages /admin/settings /admin/logs /admin/featured /admin/donations /admin/donations/new /admin/system; do
+            code=$(curl -s -b $J -c $J -o /tmp/out -w '%{http_code}' http://127.0.0.1:8080$p); echo "$p -> $code"
+            [ "$code" = "200" ] || { head -c 1200 /tmp/out; exit 1; }
+          done
+          # System Settings must never echo stored secrets back to the browser
+          curl -s -b $J -c $J http://127.0.0.1:8080/admin/system > /tmp/sys.html
+          ! grep -q "ci_callback_secret_1234567890" /tmp/sys.html || { echo "callback secret leaked into /admin/system"; exit 1; }
+          # Changing settings requires the admin's current password
+          tok=$(grep -o 'name="csrf-hash" content="[^"]*"' /tmp/sys.html | head -1 | sed 's/.*content="//;s/"//')
+          code=$(curl -s -b $J -c $J -o /tmp/out -w '%{http_code}' -H "X-Requested-With: XMLHttpRequest" -H "X-CSRF-TOKEN: $tok" \
+            -d "current_password=wrong-password" -d "from_email=x@example.org" -d "from_name=X" -d "protocol=mail" http://127.0.0.1:8080/admin/system/email)
+          echo "save email with wrong password -> $code"; [ "$code" != "200" ] || { cat /tmp/out; exit 1; }
+      - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: server-logs
+          name: logs-${{ matrix.db }}
           path: |
             server.log
             app/writable/logs/
           if-no-files-found: ignore
 
   docker:
-    name: Docker stack smoke test
+    name: Docker stack on ${{ matrix.file }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [docker-compose.yml, docker-compose.mysql.yml]
     steps:
       - uses: actions/checkout@v4
       - name: Build and start
-        run: docker compose up -d --build
+        run: docker compose -f ${{ matrix.file }} up -d --build
       - name: Wait for the app and check pages
         run: |
-          for i in $(seq 1 60); do curl -fs http://localhost:8080/health && break; sleep 3; done
+          for i in $(seq 1 90); do curl -fs http://localhost:8080/health && break; sleep 3; done
           curl -fs http://localhost:8080/health
           curl -fs -o /dev/null http://localhost:8080/music
           curl -fs -o /dev/null http://localhost:8080/login
       - name: Logs on failure
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose -f ${{ matrix.file }} logs --no-color

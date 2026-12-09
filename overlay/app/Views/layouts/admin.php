@@ -5,9 +5,10 @@ $nav = [['Overview'], ['admin', 'bi-speedometer2', 'Dashboard', null], ['Content
   ['admin/submissions', 'bi-inbox', 'Submissions', 'submissions.review', true], ['admin/featured', 'bi-star', 'Featured', 'music.feature'],
   ['Catalog'], ['admin/categories', 'bi-tags', 'Categories', 'categories.manage'], ['admin/catalog/genres', 'bi-vinyl', 'Genres', 'catalog.manage'],
   ['admin/catalog/artists', 'bi-mic', 'Artists', 'catalog.manage'], ['admin/catalog/composers', 'bi-pen', 'Composers', 'catalog.manage'],
-  ['Insights'], ['admin/downloads', 'bi-download', 'Downloads', 'reports.view'], ['admin/reports', 'bi-graph-up', 'Reports', 'reports.view'], ['admin/logs', 'bi-clock-history', 'Activity Logs', 'logs.view'],
+  ['Insights'], ['admin/downloads', 'bi-download', 'Downloads', 'reports.view'], ['admin/reports', 'bi-graph-up', 'Reports', 'reports.view'], ['admin/donations', 'bi-heart-pulse', 'Donations', 'donations.manage'], ['admin/logs', 'bi-clock-history', 'Activity Logs', 'logs.view'],
   ['Administration'], ['admin/users', 'bi-people', 'Users', 'users.manage'], ['admin/roles', 'bi-shield-lock', 'Roles & Permissions', 'roles.manage'],
-  ['admin/pages', 'bi-file-richtext', 'Pages', 'settings.manage'], ['admin/settings', 'bi-gear', 'Website Settings', 'settings.manage']]; ?>
+  ['admin/pages', 'bi-file-richtext', 'Pages', 'settings.manage'], ['admin/settings', 'bi-gear', 'Website Settings', 'settings.manage'],
+  ['admin/system', 'bi-key', 'System Settings', 'super_admin_only']]; ?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -28,7 +29,7 @@ $nav = [['Overview'], ['admin', 'bi-speedometer2', 'Dashboard', null], ['Content
       <?php $pendingHeading = null; foreach ($nav as $n) :
         if (count($n) === 1) { $pendingHeading = $n[0]; continue; }
         [$path, $icon, $label, $perm] = $n; $badge = $n[4] ?? false;
-        if ($perm && ! user_can($perm)) { continue; }
+        if ($perm === 'super_admin_only' ? ! is_super_admin() : ($perm && ! user_can($perm))) { continue; }
         if ($pendingHeading) : ?><div class="side-h"><?= $pendingHeading ?></div><?php $pendingHeading = null; endif;
         $on = $path === 'admin' ? $uri === 'admin' : ($uri === $path || str_starts_with($uri, $path . '/')); ?>
         <a class="nav-link <?= $on ? 'active' : '' ?>" href="<?= site_url($path) ?>"><i class="bi <?= $icon ?>"></i> <?= esc($label) ?>

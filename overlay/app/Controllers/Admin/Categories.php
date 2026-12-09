@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Admin;
 
+use App\Libraries\Dialect;
 use App\Libraries\DocumentStorage;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -49,22 +50,26 @@ class Categories extends AdminBase
                 if ($img->getError() !== UPLOAD_ERR_OK) { throw new RuntimeException($img->getErrorString()); }
                 [, $imgMime, $size] = (new DocumentStorage())->inspect($img->getTempName(), $img->getClientName(), ['jpg', 'jpeg', 'png']);
                 if ($size > 2097152) { throw new RuntimeException('Category image must be 2 MB or smaller.'); }
-                $imgHex = bin2hex(file_get_contents($img->getTempName()));
+                $src = (new DocumentStorage())->cleanImage($img->getTempName(), strtolower(pathinfo($img->getClientName(), PATHINFO_EXTENSION)));
+                $imgHex = bin2hex(file_get_contents($src));
+                if ($src !== $img->getTempName()) {
+                    @unlink($src);
+                }
             } catch (RuntimeException $e) {
                 return $this->done(false, 'Please fix the highlighted fields.', null, ['image' => $e->getMessage()], 422);
             }
         }
-        $vals = [$name, $slug, trim((string) $this->request->getPost('description')) ?: null, (int) $this->request->getPost('sort_order'), $this->request->getPost('is_active') === '1' ? 't' : 'f'];
+        $vals = [$name, $slug, trim((string) $this->request->getPost('description')) ?: null, (int) $this->request->getPost('sort_order'), $this->request->getPost('is_active') === '1'];
         if ($c) {
-            $db->query('UPDATE categories SET name = ?, slug = ?, description = ?, sort_order = ?, is_active = ?::boolean WHERE id = ?', [...$vals, $c['id']]);
+            $db->query('UPDATE categories SET name = ?, slug = ?, description = ?, sort_order = ?, is_active = ? WHERE id = ?', [...$vals, $c['id']]);
             $id = $c['id'];
         } else {
             helper('uuid');
             $id = uuid_v4();
-            $db->query('INSERT INTO categories (name, slug, description, sort_order, is_active, id) VALUES (?, ?, ?, ?, ?::boolean, ?)', [...$vals, $id]);
+            $db->query('INSERT INTO categories (name, slug, description, sort_order, is_active, id) VALUES (?, ?, ?, ?, ?, ?)', [...$vals, $id]);
         }
         if ($imgHex) {
-            $db->query("UPDATE categories SET image_data = decode(?, 'hex'), image_mime = ? WHERE id = ?", [$imgHex, $imgMime, $id]);
+            $db->query('UPDATE categories SET image_data = ' . Dialect::fromHex() . ', image_mime = ? WHERE id = ?', [$imgHex, $imgMime, $id]);
         } elseif ($this->request->getPost('remove_image') === '1') {
             $db->query('UPDATE categories SET image_data = NULL, image_mime = NULL WHERE id = ?', [$id]);
         }
@@ -79,7 +84,7 @@ class Categories extends AdminBase
         Database::connect()->query('UPDATE categories SET is_active = NOT is_active WHERE id = ?', [$id]);
         $this->log('admin.category.toggled', 'category', $id);
 
-        return $this->done(true, ($c['is_active'] === 't' || $c['is_active'] === true) ? 'Category disabled.' : 'Category enabled.');
+        return $this->done(true, pg_bool($c['is_active']) ? 'Category disabled.' : 'Category enabled.');
     }
 
     public function delete(string $id): ResponseInterface

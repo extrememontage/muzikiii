@@ -21,7 +21,7 @@
         <a class="btn btn-outline-primary" href="<?= site_url('lyrics/' . $m['slug'] . '/pdf') ?>"><i class="bi bi-file-earmark-pdf"></i> Lyrics PDF</a><?php endif ?>
         <button type="button" class="btn btn-outline-primary fav-lg <?= $isFav ? 'on' : '' ?>" data-slug="<?= esc($m['slug'], 'attr') ?>"><i class="bi <?= $isFav ? 'bi-heart-fill' : 'bi-heart' ?>"></i> <span><?= $isFav ? 'Favourited' : 'Add to favourites' ?></span></button>
         <button type="button" class="btn btn-outline-secondary" id="shareBtn"><i class="bi bi-share"></i> Share</button>
-        <a class="btn btn-success" href="<?= site_url('donate') ?>"><i class="bi bi-heart-pulse"></i> Donate</a>
+        <?php if (setting('donations_enabled', true)) : ?><a class="btn btn-success" href="<?= site_url('donate') ?>"><i class="bi bi-heart-pulse"></i> Donate</a><?php endif ?>
       </div>
     </div>
   </div>

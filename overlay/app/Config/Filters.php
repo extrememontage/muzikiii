@@ -6,6 +6,7 @@ use App\Filters\AuthFilter;
 use App\Filters\GuestFilter;
 use App\Filters\PermissionFilter;
 use App\Filters\RoleFilter;
+use App\Filters\SecurityHeaders;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -33,6 +34,7 @@ class Filters extends BaseFilters
         'guest'         => GuestFilter::class,
         'role'          => RoleFilter::class,
         'perm'          => PermissionFilter::class,
+        'sechead'       => SecurityHeaders::class,
     ];
 
     public array $required = [
@@ -40,10 +42,10 @@ class Filters extends BaseFilters
         'after'  => ['pagecache', 'performance', 'toolbar'],
     ];
 
-    // The M-Pesa callback route (Phase 9) must be excluded from csrf: 'csrf' => ['except' => ['donations/mpesa/callback']]
+    // Safaricom posts to donations/callback/{secret} without a CSRF token; the secret path protects it.
     public array $globals = [
-        'before' => ['csrf', 'invalidchars'],
-        'after'  => ['secureheaders'],
+        'before' => ['csrf' => ['except' => ['donations/callback/*']], 'invalidchars'],
+        'after'  => ['secureheaders', 'sechead'],
     ];
 
     public array $methods = [];

@@ -12,7 +12,7 @@ class Featured extends AdminBase
         $db = Database::connect();
 
         return view('admin/featured/index', ['title' => 'Featured Music',
-            'featured'  => $db->query("SELECT m.id, m.title, c.name AS composer, m.download_count FROM music m LEFT JOIN composers c ON c.id = m.composer_id WHERE m.is_featured AND m.deleted_at IS NULL ORDER BY m.published_at DESC NULLS LAST")->getResultArray(),
+            'featured'  => $db->query("SELECT m.id, m.title, c.name AS composer, m.download_count FROM music m LEFT JOIN composers c ON c.id = m.composer_id WHERE m.is_featured = TRUE AND m.deleted_at IS NULL ORDER BY (m.published_at IS NULL), m.published_at DESC")->getResultArray(),
             'available' => $db->query("SELECT id, title FROM music WHERE status = 'published' AND NOT is_featured AND deleted_at IS NULL ORDER BY title LIMIT 500")->getResultArray()]);
     }
 

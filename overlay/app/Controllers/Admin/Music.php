@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Admin;
 
+use App\Libraries\Dialect;
 use App\Libraries\DocumentStorage;
 use App\Models\DocumentModel;
 use App\Models\MusicModel;
@@ -85,9 +86,9 @@ class Music extends AdminBase
         try {
             $data = ['title' => trim($this->request->getPost('title')), 'description' => trim((string) $this->request->getPost('description')) ?: null,
                 'language' => trim($this->request->getPost('language')), 'genre_id' => $genreId, 'status' => $status,
-                'is_featured' => $this->request->getPost('is_featured') === '1' ? 'true' : 'false',
+                'is_featured' => $this->request->getPost('is_featured') === '1',
                 'composer_id' => $this->named('composers', (string) $this->request->getPost('composer')), 'artist_id' => $this->named('artists', (string) $this->request->getPost('artist'))];
-            if ($status === 'published' && empty($existing['published_at'])) { $data['published_at'] = date('c'); }
+            if ($status === 'published' && empty($existing['published_at'])) { $data['published_at'] = Dialect::now(); }
             $model = new MusicModel();
             helper('uuid');
             if ($existing) {
@@ -101,8 +102,7 @@ class Music extends AdminBase
             foreach ($cats as $c) { $db->query('INSERT INTO music_categories (music_id, category_id) VALUES (?, ?)', [$id, $c]); }
             $db->query('DELETE FROM lyrics WHERE music_id = ? AND language <> ?', [$id, $data['language']]);
             if ($lyrics !== '') {
-                $db->query('INSERT INTO lyrics (id, music_id, language, content) VALUES (?, ?, ?, ?) ON CONFLICT (music_id, language) DO UPDATE SET content = EXCLUDED.content, deleted_at = NULL',
-                    [uuid_v4(), $id, $data['language'], $lyrics]);
+                $db->query(Dialect::upsert('lyrics', ['id', 'music_id', 'language', 'content'], ['music_id', 'language'], ['content', 'deleted_at' => 'NULL']), [uuid_v4(), $id, $data['language'], $lyrics]);
             } else {
                 $db->query('DELETE FROM lyrics WHERE music_id = ?', [$id]);
             }
@@ -135,7 +135,7 @@ class Music extends AdminBase
         $msg = match ($what) {
             'publish'   => $db->query("UPDATE music SET status = 'published', published_at = COALESCE(published_at, now()) WHERE id = ?", [$id]) ? 'Published.' : '',
             'unpublish' => $db->query("UPDATE music SET status = 'unpublished' WHERE id = ?", [$id]) ? 'Unpublished.' : '',
-            'feature'   => $db->query('UPDATE music SET is_featured = NOT is_featured WHERE id = ?', [$id]) ? ($m['is_featured'] === 't' || $m['is_featured'] === true ? 'Removed from featured.' : 'Marked as featured.') : '',
+            'feature'   => $db->query('UPDATE music SET is_featured = NOT is_featured WHERE id = ?', [$id]) ? (pg_bool($m['is_featured']) ? 'Removed from featured.' : 'Marked as featured.') : '',
             'delete'    => (new MusicModel())->delete($id) ? 'Deleted.' : '',
             default     => throw PageNotFoundException::forPageNotFound(),
         };
@@ -198,7 +198,10 @@ class Music extends AdminBase
         helper('uuid');
         $slug = url_title($name, '-', true) ?: 'item-' . substr(md5($name), 0, 6);
 
-        return Database::connect()->query("INSERT INTO $table (id, name, slug) VALUES (?, ?, ?) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug RETURNING id", [uuid_v4(), $name, $slug])->getRow('id');
+        $db = Database::connect();
+        $db->query(Dialect::upsert($table, ['id', 'name', 'slug'], ['slug'], ['slug']), [uuid_v4(), $name, $slug]);
+
+        return $db->query("SELECT id FROM $table WHERE slug = ?", [$slug])->getRow('id');
     }
 
     private function uniqueSlug(string $title): string

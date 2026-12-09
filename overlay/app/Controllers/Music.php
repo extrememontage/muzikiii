@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Dialect;
 use App\Libraries\DocumentStorage;
 use App\Models\CategoryModel;
 use App\Models\DocumentModel;
@@ -90,7 +91,7 @@ class Music extends BaseController
         }
         $row = $db->query('SELECT file_data FROM music_images WHERE id = ?', [$meta['id']])->getRowArray();
 
-        return $res->setContentType($meta['mime_type'])->setHeader('X-Content-Type-Options', 'nosniff')->setBody(pg_unescape_bytea($row['file_data']));
+        return $res->setContentType($meta['mime_type'])->setHeader('X-Content-Type-Options', 'nosniff')->setBody(Dialect::blob($row['file_data']));
     }
 
     public function favorite(string $slug): ResponseInterface
@@ -126,7 +127,7 @@ class Music extends BaseController
     /** Category image stored in BYTEA. */
     public function categoryImage(string $slug): ResponseInterface
     {
-        $row = Database::connect()->query('SELECT image_data, image_mime, updated_at FROM categories WHERE slug = ? AND is_active AND deleted_at IS NULL AND image_data IS NOT NULL', [$slug])->getRowArray();
+        $row = Database::connect()->query('SELECT image_data, image_mime, updated_at FROM categories WHERE slug = ? AND is_active = TRUE AND deleted_at IS NULL AND image_data IS NOT NULL', [$slug])->getRowArray();
         if (! $row) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -136,6 +137,6 @@ class Music extends BaseController
             return $res->setStatusCode(304);
         }
 
-        return $res->setContentType($row['image_mime'])->setHeader('X-Content-Type-Options', 'nosniff')->setBody(pg_unescape_bytea($row['image_data']));
+        return $res->setContentType($row['image_mime'])->setHeader('X-Content-Type-Options', 'nosniff')->setBody(Dialect::blob($row['image_data']));
     }
 }

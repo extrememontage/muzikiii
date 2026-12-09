@@ -30,14 +30,14 @@ class Pages extends AdminBase
         if ($db->table('pages')->where('slug', $slug)->where('id !=', $p['id'] ?? '00000000-0000-0000-0000-000000000000')->countAllResults()) {
             return $this->done(false, 'Please fix the highlighted fields.', null, ['slug' => 'This slug is already in use.'], 422);
         }
-        $vals = [$title, $slug, (string) $this->request->getPost('body'), $this->request->getPost('is_published') === '1' ? 't' : 'f'];
+        $vals = [$title, $slug, (string) $this->request->getPost('body'), $this->request->getPost('is_published') === '1'];
         if ($p) {
-            $db->query('UPDATE pages SET title = ?, slug = ?, body = ?, is_published = ?::boolean WHERE id = ?', [...$vals, $p['id']]);
+            $db->query('UPDATE pages SET title = ?, slug = ?, body = ?, is_published = ? WHERE id = ?', [...$vals, $p['id']]);
             $id = $p['id'];
         } else {
             helper('uuid');
             $id = uuid_v4();
-            $db->query('INSERT INTO pages (title, slug, body, is_published, id) VALUES (?, ?, ?, ?::boolean, ?)', [...$vals, $id]);
+            $db->query('INSERT INTO pages (title, slug, body, is_published, id) VALUES (?, ?, ?, ?, ?)', [...$vals, $id]);
         }
         $this->log($p ? 'admin.page.updated' : 'admin.page.created', 'page', $id);
 

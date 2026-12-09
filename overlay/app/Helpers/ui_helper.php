@@ -32,8 +32,8 @@ function setting(string $key, mixed $default = null): mixed
     if ($all === null) {
         $all = [];
         try {
-            foreach (\Config\Database::connect()->query('SELECT key, value FROM website_settings')->getResultArray() as $r) {
-                $all[$r['key']] = json_decode($r['value'], true);
+            foreach (\Config\Database::connect()->query('SELECT setting_key, setting_value FROM website_settings')->getResultArray() as $r) {
+                $all[$r['setting_key']] = json_decode($r['setting_value'], true);
             }
         } catch (\Throwable $e) {
             log_message('error', 'Settings unavailable: ' . $e->getMessage());

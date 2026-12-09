@@ -9,7 +9,7 @@
 <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
   <thead><tr><th>Title</th><th>Composer</th><th>Uploader</th><th>Status</th><th class="text-center">★</th><th class="text-end">Downloads</th><th class="text-end">Actions</th></tr></thead><tbody>
   <?php if (! $rows) : ?><tr><td colspan="7" class="text-center text-body-secondary py-4">No music found.</td></tr><?php endif ?>
-  <?php foreach ($rows as $r) : $feat = in_array($r['is_featured'], [true, 't'], true); $base = site_url('admin/music/' . $r['id']); ?>
+  <?php foreach ($rows as $r) : $feat = pg_bool($r['is_featured']); $base = site_url('admin/music/' . $r['id']); ?>
     <tr><td><b><?= esc($r['title']) ?></b></td><td><?= esc($r['composer'] ?? '—') ?></td><td class="small"><?= esc($r['uploader'] ?? '—') ?></td><td><?= status_badge($r['status']) ?></td>
       <td class="text-center"><button class="btn btn-sm js-act <?= $feat ? 'text-warning' : 'text-body-secondary' ?>" data-url="<?= $base ?>/feature" title="Toggle featured"><i class="bi <?= $feat ? 'bi-star-fill' : 'bi-star' ?>"></i></button></td>
       <td class="text-end"><?= number_format((int) $r['download_count']) ?></td>

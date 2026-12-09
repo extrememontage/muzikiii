@@ -15,7 +15,7 @@ $cards = [['downloads', 'Downloads', 'bi-download'], ['songs_downloaded', 'Songs
   <div class="col-lg-3"><div class="card p-3 h-100"><h2 class="h6 fw-bold">By category</h2><?php if (! $byCat) : ?><p class="small text-body-secondary mb-0">No data.</p><?php endif ?>
     <?php foreach ($byCat as $t) : ?><div class="d-flex justify-content-between border-bottom py-2"><span><?= esc($t['name']) ?></span><b><?= number_format((int) $t['n']) ?></b></div><?php endforeach ?></div></div>
   <div class="col-lg-3"><div class="card p-3 h-100"><h2 class="h6 fw-bold">By document type</h2><?php if (! $byType) : ?><p class="small text-body-secondary mb-0">No data.</p><?php endif ?>
-    <?php foreach ($byType as $t) : ?><div class="d-flex justify-content-between border-bottom py-2"><span><?= esc(ucwords(str_replace('_', ' ', $t['type']))) ?></span><b><?= number_format((int) $t['n']) ?></b></div><?php endforeach ?></div></div>
+    <?php foreach ($byType as $t) : ?><div class="d-flex justify-content-between border-bottom py-2"><span><?= esc(ucwords(str_replace('_', ' ', $t['doc_type']))) ?></span><b><?= number_format((int) $t['n']) ?></b></div><?php endforeach ?></div></div>
   <div class="col-12"><div class="card p-3"><h2 class="h6 fw-bold">Library by status</h2><div class="d-flex flex-wrap gap-3"><?php foreach ($status as $s) : ?><span><?= status_badge($s['status']) ?> <b><?= (int) $s['n'] ?></b></span><?php endforeach ?></div></div></div>
 </div>
 <?= $this->endSection() ?>

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Dialect;
 use App\Libraries\DocumentStorage;
 use App\Models\MusicModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -176,8 +177,7 @@ class Upload extends BaseController
             $db->query('DELETE FROM lyrics WHERE music_id = ? AND language <> ?', [$id, $data['language']]);
             if ($lyrics !== '') {
                 helper('uuid');
-                $db->query('INSERT INTO lyrics (id, music_id, language, content) VALUES (?, ?, ?, ?)
-                            ON CONFLICT (music_id, language) DO UPDATE SET content = EXCLUDED.content, deleted_at = NULL', [uuid_v4(), $id, $data['language'], $lyrics]);
+                $db->query(Dialect::upsert('lyrics', ['id', 'music_id', 'language', 'content'], ['music_id', 'language'], ['content', 'deleted_at' => 'NULL']), [uuid_v4(), $id, $data['language'], $lyrics]);
             } else {
                 $db->query('DELETE FROM lyrics WHERE music_id = ?', [$id]);
             }
@@ -246,7 +246,10 @@ class Upload extends BaseController
         helper('uuid');
         $slug = url_title($name, '-', true) ?: 'item-' . substr(md5($name), 0, 6);
 
-        return Database::connect()->query("INSERT INTO $table (id, name, slug) VALUES (?, ?, ?) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug RETURNING id", [uuid_v4(), $name, $slug])->getRow('id');
+        $db = Database::connect();
+        $db->query(Dialect::upsert($table, ['id', 'name', 'slug'], ['slug'], ['slug']), [uuid_v4(), $name, $slug]);
+
+        return $db->query("SELECT id FROM $table WHERE slug = ?", [$slug])->getRow('id');
     }
 
     private function uniqueSlug(string $title): string
@@ -288,8 +291,8 @@ class Upload extends BaseController
     {
         $db   = Database::connect();
         $data = ['title' => $m ? 'Edit upload' : 'Upload Music', 'music' => null, 'docs' => [], 'languages' => self::LANGUAGES,
-            'categories' => $db->query('SELECT id, name FROM categories WHERE is_active AND deleted_at IS NULL ORDER BY sort_order, name')->getResultArray(),
-            'genres'     => $db->query('SELECT id, name FROM genres WHERE is_active AND deleted_at IS NULL ORDER BY name')->getResultArray(),
+            'categories' => $db->query('SELECT id, name FROM categories WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY sort_order, name')->getResultArray(),
+            'genres'     => $db->query('SELECT id, name FROM genres WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY name')->getResultArray(),
             'composers'  => array_column($db->query('SELECT name FROM composers WHERE deleted_at IS NULL ORDER BY name LIMIT 300')->getResultArray(), 'name'),
             'artists'    => array_column($db->query('SELECT name FROM artists WHERE deleted_at IS NULL ORDER BY name LIMIT 300')->getResultArray(), 'name')];
         if ($m) {

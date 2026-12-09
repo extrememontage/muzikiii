@@ -13,7 +13,7 @@
       <a class="btn btn-sm btn-outline-primary" href="<?= site_url('music/' . $m['slug'] . '/download-all') ?>"><i class="bi bi-file-zip"></i> All Documents</a>
       <button class="btn btn-sm btn-outline-secondary" id="printBtn" type="button"><i class="bi bi-printer"></i> Print</button>
       <button class="btn btn-sm btn-outline-secondary" id="shareBtn" type="button"><i class="bi bi-share"></i> Share</button>
-      <a class="btn btn-sm btn-success" href="<?= site_url('donate') ?>"><i class="bi bi-heart-pulse"></i> Donate</a>
+      <?php if (setting('donations_enabled', true)) : ?><a class="btn btn-sm btn-success" href="<?= site_url('donate') ?>"><i class="bi bi-heart-pulse"></i> Donate</a><?php endif ?>
     </div>
   </div>
 

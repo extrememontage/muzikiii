@@ -9,7 +9,7 @@
   <?php if (! $rows) : ?><tr><td colspan="5" class="text-center text-body-secondary py-4">Nothing here yet.</td></tr><?php endif ?>
   <?php foreach ($rows as $r) : $base = site_url('admin/catalog/' . $type . '/' . $r['id']); ?>
     <tr><td><b><?= esc($r['name']) ?></b><div class="small text-body-secondary"><?= esc($r['slug']) ?></div></td><td class="small"><?= esc(mb_strimwidth((string) $r['description'], 0, 80, '…')) ?></td><td class="text-center"><?= (int) $r['songs'] ?></td>
-      <?php if ($c['active']) : ?><td><?= status_badge(in_array($r['is_active'], [true, 't'], true) ? 'active' : 'suspended') ?></td><?php endif ?>
+      <?php if ($c['active']) : ?><td><?= status_badge(pg_bool($r['is_active']) ? 'active' : 'suspended') ?></td><?php endif ?>
       <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="<?= $base ?>/edit"><i class="bi bi-pencil"></i></a>
         <button class="btn btn-sm btn-outline-danger js-act" data-url="<?= $base ?>/delete" data-confirm="Delete this <?= strtolower($c['label']) ?>? Songs keep showing the name."><i class="bi bi-trash"></i></button></td></tr>
   <?php endforeach ?></tbody></table></div></div>

@@ -41,4 +41,18 @@ abstract class AdminBase extends BaseController
         Database::connect()->table('activity_logs')->insert(['user_id' => session()->get('user_id'), 'action' => $action, 'entity_type' => $type,
             'entity_id' => $entityId, 'ip_address' => $this->request->getIPAddress(), 'metadata' => json_encode($meta)]);
     }
+
+    /** Downloads per day between two dates (inclusive), with zero-filled gaps. Works on every database. */
+    protected function daily($db, string $from, string $to): array
+    {
+        $rows = $db->query('SELECT CAST(created_at AS DATE) AS day, COUNT(*) AS n FROM downloads WHERE created_at >= ? AND created_at < ? GROUP BY CAST(created_at AS DATE)',
+            [$from . ' 00:00:00', date('Y-m-d', strtotime($to . ' +1 day')) . ' 00:00:00'])->getResultArray();
+        $map  = array_column($rows, 'n', 'day');
+        $out  = [];
+        for ($i = 0, $d = $from; $d <= $to && $i < 400; $i++, $d = date('Y-m-d', strtotime($from . ' +' . $i . ' days'))) {
+            $out[] = ['day' => $d, 'n' => (int) ($map[$d] ?? 0)];
+        }
+
+        return $out;
+    }
 }

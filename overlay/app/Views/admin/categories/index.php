@@ -3,7 +3,7 @@
 <div class="d-flex justify-content-end mb-3"><a class="btn btn-success" href="<?= site_url('admin/categories/new') ?>"><i class="bi bi-plus-lg"></i> Add category</a></div>
 <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
   <thead><tr><th style="width:70px">Image</th><th>Name</th><th>Slug</th><th class="text-center">Songs</th><th class="text-center">Order</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
-  <?php foreach ($rows as $r) : $on = in_array($r['is_active'], [true, 't'], true); $base = site_url('admin/categories/' . $r['id']); ?>
+  <?php foreach ($rows as $r) : $on = pg_bool($r['is_active']); $base = site_url('admin/categories/' . $r['id']); ?>
     <tr><td><?php if (pg_bool($r['has_image'])) : ?><img src="<?= site_url('category-image/' . $r['slug']) ?>" alt="" width="48" height="48" class="rounded" style="object-fit:cover"><?php else : ?><span class="text-body-secondary">—</span><?php endif ?></td>
       <td><b><?= esc($r['name']) ?></b><div class="small text-body-secondary"><?= esc(mb_strimwidth((string) $r['description'], 0, 70, '…')) ?></div></td><td class="small"><?= esc($r['slug']) ?></td>
       <td class="text-center"><?= (int) $r['songs'] ?></td><td class="text-center"><?= (int) $r['sort_order'] ?></td><td><?= status_badge($on ? 'active' : 'suspended') ?></td>

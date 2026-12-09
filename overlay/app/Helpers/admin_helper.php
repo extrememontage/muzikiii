@@ -18,6 +18,11 @@ function is_admin_role(): bool
     return (bool) array_intersect((array) session()->get('roles'), ['super_admin', 'administrator']);
 }
 
+function is_super_admin(): bool
+{
+    return in_array('super_admin', (array) session()->get('roles'), true);
+}
+
 function user_can(string $perm): bool
 {
     return in_array('super_admin', (array) session()->get('roles'), true) || in_array($perm, (array) session()->get('perms'), true);

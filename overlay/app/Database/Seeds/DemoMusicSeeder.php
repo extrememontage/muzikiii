@@ -2,6 +2,7 @@
 
 namespace App\Database\Seeds;
 
+use App\Libraries\Dialect;
 use CodeIgniter\Database\Seeder;
 
 /** Sample records with original lyrics, for development and demos only. */
@@ -9,7 +10,7 @@ class DemoMusicSeeder extends Seeder
 {
     public function run(): void
     {
-        helper('uuid');
+        helper(['uuid', 'url']);
         $db = $this->db;
         $rows = [
             ['Morning Light on the Hills', 'A. Wanjiru', 'Nairobi Voices', 'hymns', "Verse 1\nThe dawn climbs slowly over the hills,\nAnd the valley wakes to sing;\nEvery sparrow, every stream\nIs carrying the news of spring.\n\nChorus\nRise, my heart, and greet the day,\nLay your burdens down;\nMorning light is on the hills,\nAnd mercy wears the crown."],
@@ -19,8 +20,8 @@ class DemoMusicSeeder extends Seeder
         $db->transStart();
         foreach ($rows as [$title, $composer, $artist, $cat, $lyrics]) {
             $cid = uuid_v4(); $aid = uuid_v4(); $mid = uuid_v4();
-            $db->query('INSERT INTO composers (id, name, slug) VALUES (?, ?, ?) ON CONFLICT (slug) DO NOTHING', [$cid, $composer, url_title($composer, '-', true)]);
-            $db->query('INSERT INTO artists (id, name, slug) VALUES (?, ?, ?) ON CONFLICT (slug) DO NOTHING', [$aid, $artist, url_title($artist, '-', true)]);
+            $db->query(Dialect::insertIgnore('composers', ['id', 'name', 'slug'], ['slug']), [$cid, $composer, url_title($composer, '-', true)]);
+            $db->query(Dialect::insertIgnore('artists', ['id', 'name', 'slug'], ['slug']), [$aid, $artist, url_title($artist, '-', true)]);
             $slug = url_title($title, '-', true);
             if ($db->table('music')->where('slug', $slug)->countAllResults()) {
                 continue;
@@ -29,7 +30,10 @@ class DemoMusicSeeder extends Seeder
                         VALUES (?, ?, ?, (SELECT id FROM composers WHERE slug = ?), (SELECT id FROM artists WHERE slug = ?), 'published', now())",
                 [$mid, $title, $slug, url_title($composer, '-', true), url_title($artist, '-', true)]);
             $db->query('INSERT INTO lyrics (id, music_id, content) VALUES (?, ?, ?)', [uuid_v4(), $mid, $lyrics]);
-            $db->query('INSERT INTO music_categories (music_id, category_id) SELECT ?, id FROM categories WHERE slug = ?', [$mid, $cat]);
+            $catId = $db->table('categories')->select('id')->where('slug', $cat)->get()->getRow('id');
+            if ($catId) {
+                $db->query('INSERT INTO music_categories (music_id, category_id) VALUES (?, ?)', [$mid, $catId]);
+            }
         }
         $db->transComplete();
     }

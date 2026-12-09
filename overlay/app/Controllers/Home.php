@@ -24,16 +24,27 @@ class Home extends BaseController
         ]);
     }
 
-    /** Verifies the PostgreSQL connection and required extensions. */
+    /** Verifies the database connection (and the PostgreSQL extensions when that driver is used). */
     public function health()
     {
         try {
-            $db   = Database::connect();
-            $ver  = $db->query('SELECT version() AS v')->getRow()->v;
-            $exts = array_column($db->query("SELECT extname FROM pg_extension WHERE extname IN ('pgcrypto','pg_trgm','unaccent')")->getResultArray(), 'extname');
-            $ok   = count($exts) === 3;
+            $db = Database::connect();
+            if ($db->DBDriver === 'Postgre') {
+                $ver  = $db->query('SELECT version() AS v')->getRow()->v;
+                $exts = array_column($db->query("SELECT extname FROM pg_extension WHERE extname IN ('pgcrypto','pg_trgm','unaccent')")->getResultArray(), 'extname');
+                $ok   = count($exts) === 3;
+            } else {
+                $ver  = $db->query('SELECT VERSION() AS v')->getRow()->v;
+                $exts = [];
+                $ok   = true;
+            }
 
-            return $this->response->setStatusCode($ok ? 200 : 503)->setJSON(['status' => $ok ? 'ok' : 'missing_extensions', 'postgres' => $ver, 'extensions' => $exts]);
+            $body = ['status' => $ok ? 'ok' : 'missing_extensions'];
+            if (ENVIRONMENT !== 'production') {
+                $body += ['driver' => $db->DBDriver, 'version' => $ver, 'extensions' => $exts];
+            }
+
+            return $this->response->setStatusCode($ok ? 200 : 503)->setJSON($body);
         } catch (Throwable $e) {
             log_message('error', 'Health check failed: ' . $e->getMessage());
 

@@ -24,9 +24,16 @@ $routes->get('about', 'Pages::show/about');
 $routes->get('terms', 'Pages::show/terms');
 $routes->get('privacy', 'Pages::show/privacy');
 $routes->get('page/(:segment)', 'Pages::show/$1');
-$routes->get('donate', 'Pages::soon/donations');
+$routes->get('donate', 'Donations::index');
+$routes->post('donate', 'Donations::submit');
+$routes->get('donate/status/(:segment)', 'Donations::status/$1');
+$routes->post('donations/callback/(:segment)', 'Donations::callback/$1');
 $routes->get('sitemap.xml', 'Seo::sitemap');
 $routes->get('robots.txt', 'Seo::robots');
+
+// One-time browser installer (needs INSTALL_TOKEN in .env; locks itself afterwards)
+$routes->get('install/(:segment)', 'Install::index/$1');
+$routes->post('install', 'Install::run');
 
 // Authentication (Phase 4)
 $routes->group('', ['filter' => 'guest'], static function ($routes) {
@@ -125,8 +132,27 @@ $routes->group('admin', $adm + ['filter' => 'perm:settings.manage'], static func
     $routes->post('pages/(:segment)/delete', 'Pages::delete/$1');
     $routes->post('pages/(:segment)', 'Pages::update/$1');
 });
+$routes->group('admin', $adm + ['filter' => 'perm:donations.manage'], static function ($routes) {
+    $routes->get('donations', 'Donations::index');
+    $routes->get('donations/new', 'Donations::create');
+    $routes->get('donations/export', 'Donations::export');
+    $routes->post('donations', 'Donations::store');
+    $routes->get('donations/(:segment)', 'Donations::show/$1');
+    $routes->post('donations/(:segment)/verify', 'Donations::verify/$1');
+    $routes->post('donations/(:segment)/cancel', 'Donations::cancel/$1');
+});
+$routes->group('admin', $adm + ['filter' => 'role:super_admin'], static function ($routes) {
+    $routes->get('system', 'System::index');
+    $routes->post('system/database', 'System::saveDatabase');
+    $routes->post('system/email', 'System::saveEmail');
+    $routes->post('system/mpesa', 'System::saveMpesa');
+    $routes->post('system/test-database', 'System::testDatabase');
+    $routes->post('system/test-email', 'System::testEmail');
+    $routes->post('system/test-mpesa', 'System::testMpesa');
+    $routes->post('system/revert', 'System::revert');
+});
 $routes->group('admin', $adm + ['filter' => 'perm:logs.view'], static function ($routes) {
     $routes->get('logs', 'Logs::index');
 });
 
-// Phase 9: donations (admin donations screen and the public donate flow)
+// Donations: public donate page + M-Pesa STK Push callback above; admin screens in the donations.manage group

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\Dialect;
 class MusicModel extends BaseUuidModel
 {
     protected $table         = 'music';
@@ -29,10 +30,11 @@ class MusicModel extends BaseUuidModel
         if (($q = trim((string) ($f['q'] ?? ''))) !== '') {
             $e    = $this->db->escape($q);
             $like = $this->db->escape('%' . $this->db->escapeLikeString($q) . '%');
-            $this->where("(music.search_vector @@ plainto_tsquery('simple', $e) OR music.title ILIKE $like OR composers.name ILIKE $like OR artists.name ILIKE $like
-                OR EXISTS (SELECT 1 FROM lyrics l WHERE l.music_id = music.id AND l.deleted_at IS NULL AND l.search_vector @@ plainto_tsquery('simple', $e))
-                OR EXISTS (SELECT 1 FROM music_categories mc JOIN categories c ON c.id = mc.category_id WHERE mc.music_id = music.id AND c.name ILIKE $like)
-                OR EXISTS (SELECT 1 FROM genres g WHERE g.id = music.genre_id AND g.name ILIKE $like))", null, false);
+            $ilike = Dialect::like();
+            $this->where('(' . Dialect::ftMusic($e) . " OR music.title $ilike $like OR composers.name $ilike $like OR artists.name $ilike $like
+                OR EXISTS (SELECT 1 FROM lyrics l WHERE l.music_id = music.id AND l.deleted_at IS NULL AND " . Dialect::ftLyrics('l', $e) . ")
+                OR EXISTS (SELECT 1 FROM music_categories mc JOIN categories c ON c.id = mc.category_id WHERE mc.music_id = music.id AND c.name $ilike $like)
+                OR EXISTS (SELECT 1 FROM genres g WHERE g.id = music.genre_id AND g.name $ilike $like))", null, false);
         }
         if (! empty($f['category'])) {
             $this->where('EXISTS (SELECT 1 FROM music_categories mc JOIN categories c ON c.id = mc.category_id WHERE mc.music_id = music.id AND c.slug = ' . $this->db->escape($f['category']) . ')', null, false);

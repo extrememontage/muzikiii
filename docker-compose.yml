@@ -1,4 +1,5 @@
-# One command: docker compose up --build   ->  http://localhost:8080  (emails: http://localhost:8025)
+# PostgreSQL stack (default). One command: docker compose up --build  ->  http://localhost:8080  (emails: http://localhost:8025)
+# MySQL/MariaDB instead:  docker compose -f docker-compose.mysql.yml up --build
 # Development only. Do not expose this stack to the internet; see docs for the production guide.
 services:
   db:
@@ -9,7 +10,6 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-mziki_dev_password}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mziki -d mziki"]
       interval: 3s
@@ -27,6 +27,8 @@ services:
       db:
         condition: service_healthy
     environment:
+      DB_DRIVER: Postgre
+      DB_PORT: "5432"
       DB_HOST: db
       DB_NAME: mziki
       DB_USER: mziki
@@ -34,6 +36,13 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.org}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin-12345-dev}
       SEED_DEMO: ${SEED_DEMO:-1}
+      MPESA_ENV: ${MPESA_ENV:-sandbox}
+      MPESA_CONSUMER_KEY: ${MPESA_CONSUMER_KEY:-}
+      MPESA_CONSUMER_SECRET: ${MPESA_CONSUMER_SECRET:-}
+      MPESA_SHORTCODE: ${MPESA_SHORTCODE:-174379}
+      MPESA_PASSKEY: ${MPESA_PASSKEY:-}
+      MPESA_CALLBACK_SECRET: ${MPESA_CALLBACK_SECRET:-}
+      MPESA_CALLBACK_URL: ${MPESA_CALLBACK_URL:-}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080/}
       CODESPACE_NAME: ${CODESPACE_NAME:-}
       GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: ${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}

@@ -19,7 +19,7 @@ class AdminSeeder extends Seeder
         helper('uuid');
         $id = uuid_v4();
         $users->insert(['id' => $id, 'name' => 'Super Admin', 'email' => $email, 'password_hash' => password_hash($pw, PASSWORD_DEFAULT),
-            'status' => 'active', 'email_verified_at' => date('c')]);
+            'status' => 'active', 'email_verified_at' => date('Y-m-d H:i:s')]);
         $users->assignRole($id, 'super_admin');
         if (! env('ADMIN_PASSWORD')) {
             echo "\nSuper Admin created: {$email}  password: {$pw}  (change it after first login)\n";
