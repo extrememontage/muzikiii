@@ -72,9 +72,13 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('avatar/(:segment)', 'Profile::avatarImage/$1');
 });
 
-// Admin panel (Phase 8): editors and administrators; Users module is administrators only
-$routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'role:administrator,editor'], static function ($routes) {
+// Admin panel: every group is guarded by a permission (editable under Roles & Permissions), so custom roles work too.
+// Built-in roles keep their old access: Editor and Administrator hold these permissions by default; Super Admin always passes.
+$routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'perm:music.edit,documents.manage,submissions.review,music.feature,categories.manage,catalog.manage,reports.view,donations.manage,logs.view,users.manage,roles.manage,settings.manage'], static function ($routes) {
     $routes->get('/', 'Dashboard::index');
+});
+$routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'perm:music.edit'], static function ($routes) {
+    $routes->get('uploads', 'Uploads::index');
     $routes->get('music', 'Music::index');
     $routes->get('music/new', 'Music::create');
     $routes->post('music', 'Music::store');
@@ -83,10 +87,15 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
     $routes->post('music/(:segment)', 'Music::update/$1');
     $routes->post('documents/(:segment)/replace', 'Music::replaceDocument/$1');
     $routes->post('documents/(:segment)/delete', 'Music::deleteDocument/$1');
+});
+$routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'perm:submissions.review'], static function ($routes) {
+    $routes->get('approvals', static fn () => redirect()->to(site_url('admin/submissions')));
     $routes->get('submissions', 'Submissions::index');
     $routes->post('submissions/bulk', 'Submissions::bulk');
     $routes->get('submissions/(:segment)', 'Submissions::review/$1');
     $routes->post('submissions/(:segment)/decide', 'Submissions::decide/$1');
+});
+$routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'perm:categories.manage'], static function ($routes) {
     $routes->get('categories', 'Categories::index');
     $routes->get('categories/new', 'Categories::create');
     $routes->post('categories', 'Categories::store');

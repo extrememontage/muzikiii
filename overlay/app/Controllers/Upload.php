@@ -208,7 +208,8 @@ class Upload extends BaseController
     /** Blocks guests with unverified email addresses. */
     private function gate(): ?ResponseInterface
     {
-        if (! session()->get('verified')) {
+        // Super Admin is never blocked by the email-verification rule.
+        if (! session()->get('verified') && ! in_array('super_admin', (array) session()->get('roles'), true)) {
             return $this->done(false, 'Please verify your email address before uploading. Use "Resend email" in the banner if needed.', '/', [], 403);
         }
 

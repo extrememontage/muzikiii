@@ -24,7 +24,7 @@ class Submissions extends AdminBase
         $rows  = $b->orderBy('s.created_at', $st === 'pending' ? 'ASC' : 'DESC')->limit(self::PER_PAGE, ($this->page() - 1) * self::PER_PAGE)->get()->getResultArray();
         $counts = array_column($db->query('SELECT status, count(*) AS n FROM upload_submissions GROUP BY status')->getResultArray(), 'n', 'status');
 
-        return view('admin/submissions/index', ['title' => 'Review Submissions', 'rows' => $rows, 'st' => $st, 'q' => $q, 'statuses' => self::STATUSES, 'counts' => $counts, 'pager' => $this->pager($total)]);
+        return view('admin/submissions/index', ['title' => 'Approvals', 'rows' => $rows, 'st' => $st, 'q' => $q, 'statuses' => self::STATUSES, 'counts' => $counts, 'pager' => $this->pager($total)]);
     }
 
     public function review(string $id): string

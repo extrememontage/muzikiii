@@ -112,6 +112,10 @@ Chorus: la la la, la la la"; eq "contributor submits song $n" "$CODE" 200; done
 get "$A" "/admin/submissions?q=Approval+Song+$RUN"; has "pending list shows the songs" "$W/page" "Approval Song $RUN-1"; has "bulk bar is shown" "$W/page" "Approve selected"
 IDS=("$(sub_id "Approval Song $RUN-1")" "$(sub_id "Approval Song $RUN-2")" "$(sub_id "Approval Song $RUN-3")"); N=0; for i in 0 1 2; do [ -n "${IDS[$i]}" ] && N=$((N + 1)); done; eq "found 3 pending submissions" "$N" 3
 [ "$N" = 3 ] || { echo "cannot continue without three pending submissions"; echo "$((FAIL)) CHECK(S) FAILED"; exit 1; }
+get "$A" "/admin/uploads?q=Approval+Song+$RUN"; eq "uploads page" "$CODE" 200; has "uploads lists the contributor's song" "$W/page" "Approval Song $RUN-1"; has "uploads shows the uploader" "$W/page" "$CE"; has "pending upload has a Review button" "$W/page" "Review</a>"
+get "$A" "/admin/uploads?by=contributors&status=pending&q=Approval+Song+$RUN"; has "filter: contributors + pending" "$W/page" "Approval Song $RUN-2"
+get "$A" "/admin/uploads?by=staff&q=Approval+Song+$RUN"; hasnt "filter: staff-added hides contributor songs" "$W/page" "Approval Song $RUN-2"
+get "$C" /admin/uploads; eq "contributor cannot open uploads" "$CODE" 403
 PAGE=/admin/submissions post "$A" /admin/submissions/bulk -d "decision=approve"; eq "bulk with nothing selected is rejected" "$CODE" 422
 PAGE=/admin/submissions post "$A" /admin/submissions/bulk -d "decision=reject" -d "ids[]=${IDS[0]}" -d "notes=no"; eq "bulk reject needs a real note" "$CODE" 422
 PAGE=/admin/submissions post "$A" /admin/submissions/bulk -d "decision=approve" -d "ids[]=${IDS[0]}" -d "ids[]=${IDS[1]}"; eq "bulk approve two" "$CODE" 200; has "bulk approve message" "$W/body" "2 submissions approved"
@@ -137,7 +141,23 @@ ME="mod.$RUN@example.org"
 PAGE=/admin/users/new post "$A" /admin/users -d "name=Mo Derator" -d "email=$ME" -d "password=Mod-Pass-12345" -d "status=active" -d "verified=1" -d "roles[]=$RS"; eq "assign custom role to a new user" "$CODE" 200
 MOD="$W/mod.jar"; login "$MOD" "$ME" "Mod-Pass-12345"; get "$MOD" /admin/reports; eq "no access before the permission is granted" "$CODE" 403
 PAGE=/admin/roles post "$A" /admin/roles -d "shown[]=$RS" -d "perms[$RS][]=reports.view"; eq "grant reports.view" "$CODE" 200
+echo "== Built-in Editor keeps its access"
+EE="editor.$RUN@example.org"; ED="$W/editor.jar"
+PAGE=/admin/users/new post "$A" /admin/users -d "name=Ed Itor" -d "email=$EE" -d "password=Edit-Pass-12345" -d "status=active" -d "verified=1" -d "roles[]=editor"; eq "create editor" "$CODE" 200
+login "$ED" "$EE" "Edit-Pass-12345"
+for p in /admin /admin/music /admin/uploads /admin/submissions /admin/categories /admin/documents; do get "$ED" "$p"; eq "editor opens $p" "$CODE" 200; done
+for p in /admin/users /admin/roles /admin/system /admin/settings; do get "$ED" "$p"; eq "editor blocked from $p" "$CODE" 403; done
+
+echo "== Super Admin sees and opens everything"
+get "$A" /admin; MENU="$W/menu"; cp "$W/page" "$MENU"
+for p in admin/uploads admin/music admin/lyrics admin/documents admin/submissions admin/featured admin/categories admin/catalog/genres admin/catalog/artists admin/catalog/composers admin/downloads admin/reports admin/donations admin/logs admin/users admin/roles admin/pages admin/settings admin/system upload my-uploads profile; do
+  has "menu links to $p" "$MENU" "/$p\""; get "$A" "/$p"; eq "super admin opens /$p" "$CODE" 200
+done
+get "$ED" /admin; has "editor menu has My account" "$W/page" "/my-uploads"; hasnt "editor menu hides System Settings" "$W/page" "/admin/system\""
+
 if [ "${SKIP_SLOW:-0}" != "1" ]; then sleep 61; else echo "  (SKIP_SLOW set: permission changes are re-read once a minute, so the checks below may lag)"; fi
+get "$MOD" /admin; eq "custom role can open the dashboard" "$CODE" 200
+get "$MOD" /admin/uploads; eq "custom role without music.edit cannot open uploads" "$CODE" 403
 get "$MOD" /admin/reports; eq "reports open after the grant" "$CODE" 200; has "menu shows Reports" "$W/page" "Reports"
 get "$MOD" /admin/users; eq "other menus stay closed" "$CODE" 403
 get "$A" /admin/users; has "role filter includes the custom role" "$W/page" "$RS"
