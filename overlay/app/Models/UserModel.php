@@ -5,7 +5,7 @@ namespace App\Models;
 class UserModel extends BaseUuidModel
 {
     protected $table         = 'users';
-    protected $allowedFields = ['id', 'name', 'email', 'password_hash', 'bio', 'status', 'email_verified_at', 'last_login_at', 'metadata'];
+    protected $allowedFields = ['id', 'name', 'email', 'password_hash', 'bio', 'status', 'email_verified_at', 'last_login_at', 'metadata', 'phone', 'sessions_valid_after'];
 
     public function findByEmail(string $email): ?array
     {

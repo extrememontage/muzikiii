@@ -4,6 +4,7 @@ namespace Config;
 
 use App\Filters\AuthFilter;
 use App\Filters\AutoMigrate;
+use App\Filters\PresenceFilter;
 use App\Filters\GuestFilter;
 use App\Filters\PermissionFilter;
 use App\Filters\RoleFilter;
@@ -37,6 +38,7 @@ class Filters extends BaseFilters
         'perm'          => PermissionFilter::class,
         'sechead'       => SecurityHeaders::class,
         'automigrate'   => AutoMigrate::class,
+        'presence'      => PresenceFilter::class,
     ];
 
     public array $required = [
@@ -46,7 +48,7 @@ class Filters extends BaseFilters
 
     // Safaricom posts to donations/callback/{secret} without a CSRF token; the secret path protects it.
     public array $globals = [
-        'before' => ['automigrate', 'csrf' => ['except' => ['donations/callback/*']], 'invalidchars'],
+        'before' => ['automigrate', 'presence', 'csrf' => ['except' => ['donations/callback/*']], 'invalidchars'],
         'after'  => ['secureheaders', 'sechead'],
     ];
 

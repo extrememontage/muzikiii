@@ -28,7 +28,8 @@ See `docs/auto-deploy.md` (HMAC-checked webhook that is off unless a secret is s
 ## Known limits (read before launch)
 - **CSP allows inline scripts** (`'unsafe-inline'`) because pages contain small inline snippets. Moving them to files and using nonces would tighten this further.
 - **Safaricom callbacks are not signed.** Protection is the secret path, the amount check and the status query. Add `mpesa.allowedIps` once you have Safaricom's current addresses.
-- **Sessions on other devices** stay valid until they expire after a password reset (a banned or deleted account is cut off within a minute).
+- **Other devices are signed out on a password change or reset** (within a minute), and a banned or deleted account is cut off the same way. Users and Super Admins can also use *Sign out everywhere*.
+- **Online counts** include signed-in users only (seen in the last 5 minutes). Guests are not tracked.
 - **PHP built-in server** (Docker/Codespaces) is for development only.
 - Rate limits are stored in the file cache, so they are per server. Use a shared cache if you run several servers.
 - Not covered: malware scanning of uploaded documents, two-factor authentication, bot protection such as CAPTCHA. Add them if your threat model needs them.

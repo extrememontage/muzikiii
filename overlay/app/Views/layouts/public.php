@@ -35,6 +35,7 @@
       <?php if ($uid) : ?>
         <a class="btn btn-sm btn-success" href="<?= site_url('upload') ?>"><i class="bi bi-cloud-arrow-up"></i> Upload Music</a>
         <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('my-uploads') ?>">My Uploads</a>
+        <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('profile') ?>" title="My profile"><?= my_avatar(22) ?> <span class="d-none d-xl-inline">Profile</span></a>
         <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('favorites') ?>" title="Favourites"><i class="bi bi-heart"></i></a>
         <form id="logoutForm" action="<?= site_url('logout') ?>" method="post" class="m-0"><?= csrf_field() ?><button class="btn btn-sm btn-outline-secondary" title="<?= esc(session()->get('name'), 'attr') ?>">Logout</button></form>
       <?php else : ?>

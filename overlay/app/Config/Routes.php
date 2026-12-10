@@ -60,6 +60,16 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->post('upload/(:segment)/submit', 'Upload::submit/$1');
     $routes->post('upload/(:segment)/delete', 'Upload::delete/$1');
     $routes->post('upload/(:segment)', 'Upload::update/$1');
+
+    // Profile
+    $routes->get('profile', 'Profile::index');
+    $routes->post('profile', 'Profile::update');
+    $routes->post('profile/avatar', 'Profile::avatar');
+    $routes->post('profile/avatar/remove', 'Profile::removeAvatar');
+    $routes->post('profile/email', 'Profile::email');
+    $routes->post('profile/password', 'Profile::password');
+    $routes->post('profile/sign-out-others', 'Profile::signOutOthers');
+    $routes->get('avatar/(:segment)', 'Profile::avatarImage/$1');
 });
 
 // Admin panel (Phase 8): editors and administrators; Users module is administrators only
@@ -74,6 +84,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
     $routes->post('documents/(:segment)/replace', 'Music::replaceDocument/$1');
     $routes->post('documents/(:segment)/delete', 'Music::deleteDocument/$1');
     $routes->get('submissions', 'Submissions::index');
+    $routes->post('submissions/bulk', 'Submissions::bulk');
     $routes->get('submissions/(:segment)', 'Submissions::review/$1');
     $routes->post('submissions/(:segment)/decide', 'Submissions::decide/$1');
     $routes->get('categories', 'Categories::index');
@@ -89,8 +100,15 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'ro
 $adm = ['namespace' => 'App\Controllers\Admin'];
 $routes->group('admin', $adm + ['filter' => 'perm:users.manage'], static function ($routes) {
     $routes->get('users', 'Users::index');
+    $routes->get('users/online', 'Users::online');
+    $routes->get('users/new', 'Users::create');
+    $routes->post('users', 'Users::store');
     $routes->get('users/(:segment)/edit', 'Users::edit/$1');
     $routes->post('users/(:segment)/delete', 'Users::delete/$1');
+    $routes->post('users/(:segment)/reset-link', 'Users::resetLink/$1');
+    $routes->post('users/(:segment)/resend-verification', 'Users::resendVerification/$1');
+    $routes->post('users/(:segment)/force-logout', 'Users::forceLogout/$1');
+    $routes->post('users/(:segment)/password', 'Users::setPassword/$1');
     $routes->post('users/(:segment)', 'Users::update/$1');
 });
 $routes->group('admin', $adm + ['filter' => 'perm:catalog.manage'], static function ($routes) {

@@ -27,3 +27,19 @@ function user_can(string $perm): bool
 {
     return in_array('super_admin', (array) session()->get('roles'), true) || in_array($perm, (array) session()->get('perms'), true);
 }
+
+/** "just now", "5 min ago", "3 h ago", "Dec 9" for a database timestamp. */
+function human_ago(?string $dt): string
+{
+    // Timestamps are stored as plain local times; drop any UTC offset PostgreSQL appends so PHP and the database agree.
+    if (! $dt || ($t = strtotime(substr($dt, 0, 19))) === false) {
+        return 'never';
+    }
+    $d = time() - $t;
+    if ($d < 60) { return 'just now'; }
+    if ($d < 3600) { return intdiv($d, 60) . ' min ago'; }
+    if ($d < 86400) { return intdiv($d, 3600) . ' h ago'; }
+    if ($d < 86400 * 7) { return intdiv($d, 86400) . ' d ago'; }
+
+    return date('M j, Y', $t);
+}

@@ -53,6 +53,7 @@ Every push to `main` that passes CI builds ready-to-run releases (branches `rele
 | 8 | Admin: dashboard, music, lyrics, documents, submissions, featured, categories, genres, artists, composers, users, roles and permissions, downloads, reports, pages, settings, logs | Done |
 | 9 | Donations: M-Pesa STK Push, callback and status checks, admin switches for donation methods, admin donations screen and manual records | Done (see `docs/donations.md`) |
 | 10+ | Super Admin **System Settings**: database, email and M-Pesa credentials editable in the browser, with tests, password re-check and undo (`docs/system-settings.md`) | Done |
+| 11 | Approvals queue (search, bulk approve / send back), profile page with photo, Users module (invite, suspend, reset, force sign-out), online users | Done (see `docs/users-profile-presence.md`) |
 | 10 | Security hardening (CSP, HSTS, account throttling, image sanitising), PHPUnit tests, Ubuntu + Nginx guide, backups, update script | Done (see `docs/deploy-ubuntu-nginx.md`, `docs/security.md`) |
 
 ## Repository layout

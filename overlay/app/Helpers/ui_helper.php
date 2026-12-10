@@ -57,3 +57,21 @@ function render_page_body(string $text): string
 
     return $out;
 }
+
+/** Round profile photo, or a coloured circle with the first letter when the person has no photo. */
+function avatar_tag(string $name, ?string $userId = null, ?int $version = null, int $size = 32, string $class = ''): string
+{
+    $px = (int) $size;
+    if ($userId && $version) {
+        return '<img class="avatar ' . esc($class, 'attr') . '" src="' . esc(site_url('avatar/' . $userId) . '?v=' . $version, 'attr') . '" width="' . $px . '" height="' . $px . '" alt="">';
+    }
+    $letter = mb_strtoupper(mb_substr(trim($name) !== '' ? trim($name) : '?', 0, 1));
+
+    return '<span class="avatar avatar-i ' . esc($class, 'attr') . '" style="width:' . $px . 'px;height:' . $px . 'px;font-size:' . round($px * 0.45) . 'px">' . esc($letter) . '</span>';
+}
+
+/** Photo of the signed-in person (from the session). */
+function my_avatar(int $size = 32, string $class = ''): string
+{
+    return avatar_tag((string) session()->get('name'), session()->get('user_id'), session()->get('avatar_v'), $size, $class);
+}

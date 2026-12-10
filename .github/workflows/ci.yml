@@ -183,6 +183,21 @@ jobs:
           code=$(curl -s -b $J -c $J -o /tmp/out -w '%{http_code}' -H "X-Requested-With: XMLHttpRequest" -H "X-CSRF-TOKEN: $tok" \
             -d "current_password=wrong-password" -d "from_email=x@example.org" -d "from_name=X" -d "protocol=mail" http://127.0.0.1:8080/admin/system/email)
           echo "save email with wrong password -> $code"; [ "$code" != "200" ] || { cat /tmp/out; exit 1; }
+      - name: Accounts, profile, online users and approvals
+        run: |
+          set -e
+          cd app
+          setenv() { grep -v -E "^$(printf '%s' "$1" | sed 's/\./\\./g') *=" .env > .env.tmp || true; printf '%s = %s\n' "$1" "$2" >> .env.tmp; mv .env.tmp .env; }
+          # The suite signs in many times from one address, so raise the login limits for this job only.
+          setenv auth.loginPerMinute 500
+          setenv auth.accountAttempts 500
+          # No mail server in CI: fail fast instead of waiting on a connection.
+          setenv email.protocol smtp
+          setenv email.SMTPHost 127.0.0.1
+          setenv email.SMTPPort 1
+          setenv email.SMTPTimeout 2
+          cd ..
+          BASE=http://127.0.0.1:8080 ADMIN_EMAIL=admin@example.org ADMIN_PASSWORD=Ci-Admin-12345 bash scripts/ci-accounts-test.sh
       - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v4

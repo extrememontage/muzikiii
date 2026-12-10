@@ -44,7 +44,7 @@ $nav = [['Overview'], ['admin', 'bi-speedometer2', 'Dashboard', null], ['Content
   <div class="main">
     <header class="top"><button class="btn btn-sm btn-outline-secondary d-lg-none" id="sideBtn" aria-label="Menu"><i class="bi bi-list"></i></button>
       <h1 class="h5 mb-0 fw-bold"><?= esc($title ?? 'Admin') ?></h1>
-      <span class="ms-auto small text-body-secondary"><i class="bi bi-person-circle"></i> <?= esc(session()->get('name')) ?></span></header>
+      <a class="ms-auto small text-body-secondary text-decoration-none d-inline-flex align-items-center gap-2" href="<?= site_url('profile') ?>" title="My profile"><?= my_avatar(28) ?> <?= esc(session()->get('name')) ?></a></header>
     <div class="content"><?= $this->renderSection('content') ?></div>
   </div>
 </div>

@@ -1,0 +1,13 @@
+ALTER TABLE users ADD COLUMN phone VARCHAR(30) NULL, ADD COLUMN sessions_valid_after DATETIME NULL
+-- //
+CREATE TABLE user_presence (
+  user_id CHAR(36) NOT NULL PRIMARY KEY, last_seen_at DATETIME NOT NULL,
+  KEY presence_seen (last_seen_at),
+  CONSTRAINT up_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+-- //
+CREATE TABLE user_avatars (
+  user_id CHAR(36) NOT NULL PRIMARY KEY, mime_type VARCHAR(40) NOT NULL, file_data MEDIUMBLOB NOT NULL, checksum CHAR(64) NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT ua_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

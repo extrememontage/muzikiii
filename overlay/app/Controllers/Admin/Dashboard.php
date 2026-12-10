@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Admin;
 
+use App\Libraries\Presence;
 use Config\Database;
 
 class Dashboard extends AdminBase
@@ -18,6 +19,8 @@ class Dashboard extends AdminBase
             (SELECT count(*) FROM users WHERE deleted_at IS NULL) AS users_total,
             (SELECT count(*) FROM upload_submissions WHERE status = 'pending') AS pending_total,
             (SELECT COALESCE(sum(amount), 0) FROM donations WHERE status = 'paid') AS donations_total")->getRowArray();
+
+        $stats['online_now'] = Presence::count();
 
         return view('admin/dashboard', [
             'title' => 'Dashboard', 'stats' => $stats,

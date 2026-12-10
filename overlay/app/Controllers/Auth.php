@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use App\Libraries\Dialect;
 use App\Libraries\AuthMailer;
+use App\Libraries\AuthTokens;
+use App\Libraries\Presence;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
@@ -12,7 +14,7 @@ class Auth extends BaseController
 {
     private const RESET_TTL  = 3600;    // 1 hour
     private const VERIFY_TTL = 172800;  // 2 days
-    private const PW_RULES   = 'required|min_length[10]|max_length[72]|regex_match[/^(?=.*[A-Za-z])(?=.*\d).+$/]';
+    private const PW_RULES   = AuthTokens::PW_RULES;
 
     public function login(): string    { return view('auth/index', ['title' => 'Log in', 'mode' => 'login']); }
     public function register(): string { return view('auth/index', ['title' => 'Create account', 'mode' => 'signup']); }
@@ -20,13 +22,13 @@ class Auth extends BaseController
 
     public function attemptLogin(): ResponseInterface
     {
-        if (! service('throttler')->check('login_' . md5($this->request->getIPAddress()), 8, MINUTE)) {
+        if (! service('throttler')->check('login_' . md5($this->request->getIPAddress()), (int) env('auth.loginPerMinute', 8), MINUTE)) {
             return $this->done(false, 'Too many attempts. Please wait a minute and try again.', null, [], 429);
         }
         if (! $this->validate(['email' => 'required|valid_email|max_length[190]', 'password' => 'required|max_length[200]'])) {
             return $this->done(false, 'Enter a valid email and password.', null, $this->validator->getErrors(), 422);
         }
-        if (! service('throttler')->check('loginacct_' . md5(mb_strtolower(trim((string) $this->request->getPost('email')))), 6, 900)) {
+        if (! service('throttler')->check('loginacct_' . md5(mb_strtolower(trim((string) $this->request->getPost('email')))), (int) env('auth.accountAttempts', 6), 900)) {
             return $this->done(false, 'Too many attempts for this account. Please wait 15 minutes or reset your password.', null, [], 429);
         }
         $users = new UserModel();
@@ -173,7 +175,7 @@ class Auth extends BaseController
         }
         $db = Database::connect();
         $db->transStart();
-        (new UserModel())->update($row['user_id'], ['password_hash' => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT)]);
+        (new UserModel())->update($row['user_id'], ['password_hash' => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT), 'sessions_valid_after' => Dialect::now()]);
         $db->table('password_resets')->where('user_id', $row['user_id'])->where('used_at', null)->update(['used_at' => Dialect::now()]);
         $db->transComplete();
         $this->log('password.reset', $row['user_id']);
@@ -186,6 +188,7 @@ class Auth extends BaseController
     public function logout(): ResponseInterface
     {
         $this->log('logout', session()->get('user_id'));
+        if ($uid = session()->get('user_id')) { Presence::forget($uid); }
         session()->destroy();
 
         return redirect()->to('/login');
@@ -208,7 +211,7 @@ class Auth extends BaseController
     {
         session()->regenerate(true);
         session()->set(['user_id' => $user['id'], 'name' => $user['name'], 'email' => $user['email'],
-            'roles' => $users->roleSlugs($user['id']), 'verified' => $user['email_verified_at'] !== null, 'guard_at' => 0]);
+            'roles' => $users->roleSlugs($user['id']), 'verified' => $user['email_verified_at'] !== null, 'guard_at' => 0, 'login_at' => time(), 'seen_at' => 0, 'avatar_v' => \App\Libraries\AvatarStorage::version($user['id'])]);
     }
 
     private function intended(): string
@@ -221,13 +224,7 @@ class Auth extends BaseController
 
     private function issueToken(string $table, string $userId, int $ttl, array $extra = []): string
     {
-        $db = Database::connect();
-        $db->table($table)->where('user_id', $userId)->where('used_at', null)->delete();
-        $raw = bin2hex(random_bytes(32));
-        helper('uuid');
-        $db->table($table)->insert($extra + ['id' => uuid_v4(), 'user_id' => $userId, 'token_hash' => hash('sha256', $raw), 'expires_at' => Dialect::now(time() + $ttl)]);
-
-        return $raw;
+        return AuthTokens::issue($table, $userId, $ttl, $extra);
     }
 
     private function peekToken(string $table, string $raw): ?array
