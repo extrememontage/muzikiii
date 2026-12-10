@@ -22,6 +22,14 @@ Details (name, phone, bio), photo, email, password and devices.
 ## Users (Super Admin and Administrator)
 Stats, search (name, email, phone), filters (status, online, unverified, role). Create a user directly or by invite (empty password sends a set-password link). Actions: edit, suspend, send reset link, resend verification, force sign-out. Only Super Admins can edit Super Admins, change emails, or set a password by hand. At least one active Super Admin must remain, and nobody can suspend or delete themselves.
 
+## Roles and menu access (Super Admin)
+`/admin/roles` is a table of permissions against roles. Each permission lists the admin menu items it opens, so ticking a box shows or hides those menus for everyone with that role. Permissions with no menu (upload, publish, delete) control actions only.
+- **Add role** creates a custom role (for example Moderator). It starts with no permissions. Tick what it needs and save.
+- Give the role to a user on the Users page (create or edit). Users can hold several roles; they get the combined permissions.
+- Custom roles can be deleted once no active user holds them. Built-in roles cannot.
+- Changes apply to signed-in users within a minute. **System Settings** is always Super Admin only, whatever the table says.
+- Administrators cannot assign Super Admin or Administrator, but can assign other roles.
+
 ## Online users
 A user counts as online if they used the site in the last 5 minutes. Activity is written at most once a minute per session. Logout removes the entry. Shown on the dashboard, the Users page and `/admin/users/online` (JSON). Guests are not counted.
 

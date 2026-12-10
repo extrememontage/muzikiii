@@ -124,6 +124,27 @@ get "$A" "/admin/submissions?status=rejected&q=Approval+Song+$RUN"; has "rejecte
 get "$W/anon.jar" "/music?q=Approval+Song+$RUN-1"; has "approved song is public" "$W/page" "Approval Song $RUN-1"; hasnt "rejected song is not public" "$W/page" "Approval Song $RUN-3"
 get "$C" /my-uploads; has "contributor sees the reviewer note" "$W/page" "add the chords"
 
+echo "== Custom roles and menu access"
+RN="Moderator $RUN"; RS="moderator_$RUN"
+PAGE=/admin/roles post "$A" /admin/roles/new -d "name=$RN"; eq "create custom role" "$CODE" 200
+PAGE=/admin/roles post "$A" /admin/roles/new -d "name=$RN"; eq "duplicate role name rejected" "$CODE" 422
+PAGE=/admin/roles post "$A" /admin/roles/new -d "name=Super Admin"; eq "built-in role name rejected" "$CODE" 422
+PAGE=/admin/roles post "$D" /admin/roles/new -d "name=Sneaky Role"; eq "administrator cannot manage roles" "$CODE" 403
+get "$A" /admin/roles; has "roles page lists the new role" "$W/page" "$RN"; has "permissions show the menu they open" "$W/page" "Menu: Manage Music, Lyrics"
+RID="$(tr '\n' ' ' < "$W/page" | grep -o "admin/roles/[0-9a-f-]\{36\}/delete\"[^>]*data-confirm=\"Delete the role Moderator&#x20;$RUN" | head -1 | grep -o '[0-9a-f-]\{36\}')"; [ -n "$RID" ] && ok "custom role has a delete button" || bad "custom role has a delete button"
+# a user with the custom role sees only the menu items the role unlocks
+ME="mod.$RUN@example.org"
+PAGE=/admin/users/new post "$A" /admin/users -d "name=Mo Derator" -d "email=$ME" -d "password=Mod-Pass-12345" -d "status=active" -d "verified=1" -d "roles[]=$RS"; eq "assign custom role to a new user" "$CODE" 200
+MOD="$W/mod.jar"; login "$MOD" "$ME" "Mod-Pass-12345"; get "$MOD" /admin/reports; eq "no access before the permission is granted" "$CODE" 403
+PAGE=/admin/roles post "$A" /admin/roles -d "shown[]=$RS" -d "perms[$RS][]=reports.view"; eq "grant reports.view" "$CODE" 200
+if [ "${SKIP_SLOW:-0}" != "1" ]; then sleep 61; else echo "  (SKIP_SLOW set: permission changes are re-read once a minute, so the checks below may lag)"; fi
+get "$MOD" /admin/reports; eq "reports open after the grant" "$CODE" 200; has "menu shows Reports" "$W/page" "Reports"
+get "$MOD" /admin/users; eq "other menus stay closed" "$CODE" 403
+get "$A" /admin/users; has "role filter includes the custom role" "$W/page" "$RS"
+[ -n "$RID" ] && { PAGE=/admin/roles post "$A" "/admin/roles/$RID/delete"; eq "role with members cannot be deleted" "$CODE" 409; }
+BID="$(uid_of "$ME")"; PAGE=/admin/users post "$A" "/admin/users/$BID/delete"; eq "remove the user" "$CODE" 200
+[ -n "$RID" ] && { PAGE=/admin/roles post "$A" "/admin/roles/$RID/delete"; eq "empty custom role can be deleted" "$CODE" 200; }
+
 if [ "${SKIP_SLOW:-0}" != "1" ]; then
   echo "== Other devices are signed out after a password change"
   WAIT=$((PWAT + 65 - $(date +%s))); [ "$WAIT" -gt 0 ] && { echo "  (waiting ${WAIT}s: sessions are re-checked once a minute)"; sleep "$WAIT"; }

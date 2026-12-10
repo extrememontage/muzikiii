@@ -139,6 +139,8 @@ $routes->group('admin', $adm + ['filter' => 'perm:reports.view'], static functio
 $routes->group('admin', $adm + ['filter' => 'perm:roles.manage'], static function ($routes) {
     $routes->get('roles', 'Roles::index');
     $routes->post('roles', 'Roles::save');
+    $routes->post('roles/new', 'Roles::create');
+    $routes->post('roles/(:segment)/delete', 'Roles::delete/$1');
 });
 $routes->group('admin', $adm + ['filter' => 'perm:settings.manage'], static function ($routes) {
     $routes->get('settings', 'Settings::index');

@@ -13,13 +13,14 @@ use Config\Database;
 
 class Users extends AdminBase
 {
+    /** Roles seeded by the installer; custom roles created under Roles & Permissions are read from the database. */
     private const ALL_ROLES = ['super_admin', 'administrator', 'editor', 'contributor', 'user'];
     private const PROTECTED = ['super_admin', 'administrator'];
 
     public function index(): string
     {
         $q      = trim((string) $this->request->getGet('q'));
-        $role   = in_array($this->request->getGet('role'), self::ALL_ROLES, true) ? $this->request->getGet('role') : '';
+        $role   = in_array($this->request->getGet('role'), $this->roleSlugs(), true) ? $this->request->getGet('role') : '';
         $status = in_array($this->request->getGet('status'), ['active', 'suspended'], true) ? $this->request->getGet('status') : '';
         $flag   = in_array($this->request->getGet('show'), ['online', 'unverified'], true) ? $this->request->getGet('show') : '';
         $db = Database::connect();
@@ -49,7 +50,7 @@ class Users extends AdminBase
                               SUM(CASE WHEN email_verified_at IS NULL THEN 1 ELSE 0 END) AS unverified FROM users WHERE deleted_at IS NULL")->getRowArray();
         $counts['online'] = Presence::count();
 
-        return view('admin/users/index', ['title' => 'Manage Users', 'rows' => $rows, 'q' => $q, 'role' => $role, 'status' => $status, 'flag' => $flag, 'roles' => self::ALL_ROLES,
+        return view('admin/users/index', ['title' => 'Manage Users', 'rows' => $rows, 'q' => $q, 'role' => $role, 'status' => $status, 'flag' => $flag, 'roles' => $this->roleSlugs(),
             'counts' => $counts, 'online' => Presence::users(12), 'pager' => $this->pager($total), 'total' => $total]);
     }
 
@@ -245,7 +246,15 @@ class Users extends AdminBase
     /** Roles the current admin may grant: super admins everything, administrators only the lower roles. */
     private function assignable(): array
     {
-        return $this->isSuper() ? self::ALL_ROLES : array_values(array_diff(self::ALL_ROLES, self::PROTECTED));
+        return $this->isSuper() ? $this->roleSlugs() : array_values(array_diff($this->roleSlugs(), self::PROTECTED));
+    }
+
+    /** Built-in roles first, then custom ones by name. */
+    private function roleSlugs(): array
+    {
+        $all = array_column(Database::connect()->query('SELECT slug FROM roles ORDER BY name')->getResultArray(), 'slug');
+
+        return array_values(array_unique(array_merge(array_intersect(self::ALL_ROLES, $all), $all)));
     }
 
     /** Administrators may not edit Super Admins or other Administrators. */
