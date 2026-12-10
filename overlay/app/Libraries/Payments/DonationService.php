@@ -27,11 +27,21 @@ class DonationService
         if (setting('donate_mpesa_enabled', true) && (new MpesaProvider())->configured()) {
             $m[] = 'mpesa';
         }
-        if (setting('donate_manual_enabled', false) && trim((string) setting('donate_manual_text', '')) !== '') {
+        if (setting('donate_manual_enabled', false) && (self::manualDetails()['paybill'] !== '' || self::manualDetails()['till'] !== '' || trim((string) setting('donate_manual_text', '')) !== '')) {
             $m[] = 'manual';
         }
 
         return $m;
+    }
+
+    /** Numbers shown in the "pay directly" guide on the donate page. */
+    public static function manualDetails(): array
+    {
+        helper('ui');
+        $n = static fn (string $k): string => preg_match('/^\d{5,7}$/', $v = trim((string) setting($k, ''))) ? $v : '';
+
+        return ['paybill' => $n('donate_paybill'), 'account' => mb_substr(trim((string) setting('donate_paybill_account', '')), 0, 30), 'till' => $n('donate_till'),
+            'name' => mb_substr(trim((string) setting('donate_business_name', '')), 0, 60)];
     }
 
     /** Kenyan numbers to 2547XXXXXXXX / 2541XXXXXXXX, or null when invalid. */

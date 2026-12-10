@@ -15,7 +15,7 @@
   const poll = (ref, tries = 0) => {
     timer = setTimeout(async () => {
       try {
-        const r = await fetch('/donate/status/' + ref, { headers: { Accept: 'application/json' } });
+        const r = await fetch((form.dataset.statusUrl || '/donate/status').replace(/\/$/, '') + '/' + ref, { headers: { Accept: 'application/json' } });
         const d = await r.json();
         if (d.status === 'paid') { $('okAmt').textContent = Number(d.amount).toLocaleString(); $('okRcpt').textContent = d.receipt || '—'; show('okCard'); notify('success', 'Thank you for your donation!'); return; }
         if (d.status === 'failed' || d.status === 'cancelled') { $('failMsg').textContent = d.status === 'cancelled' ? 'You cancelled the payment.' : 'The payment was not completed.'; show('failCard'); return; }
@@ -40,3 +40,10 @@
   });
   $('retryBtn').addEventListener('click', () => { clearTimeout(timer); show('donateCard'); });
 })();
+
+/* Manual payment guide: copy buttons for the Paybill, account and Till numbers. */
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  const v = b.dataset.copy;
+  try { await navigator.clipboard.writeText(v); } catch (e) { const t = document.createElement('textarea'); t.value = v; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (x) {} t.remove(); }
+  const old = b.innerHTML; b.innerHTML = '<i class="bi bi-check2"></i> Copied'; setTimeout(() => { b.innerHTML = old; }, 1500);
+}));

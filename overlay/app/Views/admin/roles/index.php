@@ -2,7 +2,7 @@
 <?= $this->section('content') ?>
 <?php $menus = ['music.edit' => 'Manage Music, Lyrics', 'documents.manage' => 'Documents', 'submissions.review' => 'Submissions', 'music.feature' => 'Featured', 'categories.manage' => 'Categories',
   'catalog.manage' => 'Genres, Artists, Composers', 'reports.view' => 'Downloads, Reports', 'donations.manage' => 'Donations', 'logs.view' => 'Activity Logs', 'users.manage' => 'Users',
-  'roles.manage' => 'Roles & Permissions', 'settings.manage' => 'Pages, Website Settings']; ?>
+  'roles.manage' => 'Roles & Permissions (Super Admin only)', 'settings.manage' => 'Pages, Website Settings']; ?>
 <p class="text-body-secondary">Tick the permissions each role should have. Each permission also decides which admin menu items appear (shown under its name). Super Admin always has everything, and <b>System Settings</b> is for Super Admin only. Changes apply to signed-in users within a minute. Give a role to a user on the Users page.</p>
 <div class="card mb-3"><div class="card-body">
   <form action="<?= site_url('admin/roles/new') ?>" method="post" data-admin-form novalidate class="row g-2 align-items-start"><?= csrf_field() ?>

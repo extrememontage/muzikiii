@@ -6,7 +6,7 @@ $nav = [['Overview'], ['admin', 'bi-speedometer2', 'Dashboard', null], ['Content
   ['Catalog'], ['admin/categories', 'bi-tags', 'Categories', 'categories.manage'], ['admin/catalog/genres', 'bi-vinyl', 'Genres', 'catalog.manage'],
   ['admin/catalog/artists', 'bi-mic', 'Artists', 'catalog.manage'], ['admin/catalog/composers', 'bi-pen', 'Composers', 'catalog.manage'],
   ['Insights'], ['admin/downloads', 'bi-download', 'Downloads', 'reports.view'], ['admin/reports', 'bi-graph-up', 'Reports', 'reports.view'], ['admin/donations', 'bi-heart-pulse', 'Donations', 'donations.manage'], ['admin/logs', 'bi-clock-history', 'Activity Logs', 'logs.view'],
-  ['Administration'], ['admin/users', 'bi-people', 'Users', 'users.manage'], ['admin/roles', 'bi-shield-lock', 'Roles & Permissions', 'roles.manage'],
+  ['Administration'], ['admin/users', 'bi-people', 'Users', 'users.manage'], ['admin/roles', 'bi-shield-lock', 'Roles & Permissions', 'super_admin_only'],
   ['admin/pages', 'bi-file-richtext', 'Pages', 'settings.manage'], ['admin/settings', 'bi-gear', 'Website Settings', 'settings.manage'],
   ['admin/system', 'bi-key', 'System Settings', 'super_admin_only'],
   ['My account'], ['upload', 'bi-cloud-plus', 'Upload music', null], ['my-uploads', 'bi-folder2-open', 'My uploads', null], ['profile', 'bi-person-circle', 'My profile', null]]; ?>

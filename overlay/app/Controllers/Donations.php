@@ -16,6 +16,7 @@ class Donations extends BaseController
             'methods' => DonationService::enabledMethods(),
             'amounts' => array_map('intval', (array) setting('donation_amounts', [200, 500, 1000, 2500])),
             'manual'  => (string) setting('donate_manual_text', ''),
+            'pay'     => DonationService::manualDetails(),
             'open'    => (bool) setting('donations_enabled', true),
         ]);
     }
@@ -57,10 +58,10 @@ class Donations extends BaseController
             return $this->json(false, 'Slow down a little.', 429);
         }
         $db = Database::connect();
-        $d  = $db->query('SELECT id, status, amount, created_at FROM donations WHERE reference = ?', [$reference])->getRowArray() ?? throw PageNotFoundException::forPageNotFound();
+        $d  = $db->query('SELECT id, status, amount, CASE WHEN ' . \App\Libraries\Dialect::olderThan('created_at', 15) . ' THEN 1 ELSE 0 END AS waited FROM donations WHERE reference = ?', [$reference])->getRowArray() ?? throw PageNotFoundException::forPageNotFound();
 
         // After a short wait, ask Safaricom directly (at most every 8 seconds) in case the callback is delayed.
-        if ($d['status'] === 'pending' && time() - strtotime($d['created_at']) > 15 && cache()->get('rec_' . $d['id']) === null) {
+        if ($d['status'] === 'pending' && (int) $d['waited'] === 1 && cache()->get('rec_' . $d['id']) === null) {
             cache()->save('rec_' . $d['id'], 1, 8);
             $d['status'] = (new DonationService())->reconcile($d['id']);
         }

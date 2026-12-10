@@ -17,6 +17,10 @@ class SecurityHeaders implements FilterInterface
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
+        // Do not advertise the PHP version.
+        if (! headers_sent()) {
+            header_remove('X-Powered-By');
+        }
         if ($request->isSecure()) {
             $response->setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }

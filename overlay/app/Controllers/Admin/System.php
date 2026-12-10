@@ -117,7 +117,52 @@ class System extends AdminBase
             return $this->response->setJSON(['ok' => false, 'message' => 'Could not reach Safaricom: ' . mb_substr($e->getMessage(), 0, 200)]);
         }
 
-        return $this->response->setJSON(['ok' => $ok, 'message' => $ok ? 'Safaricom accepted the consumer key and secret (' . $c['env'] . ').' : 'Safaricom rejected the key/secret (HTTP ' . $res->getStatusCode() . ').']);
+        return $this->response->setJSON(['ok' => $ok, 'message' => $ok ? 'Safaricom accepted the consumer key and secret (' . $c['env'] . ').' : 'Safaricom rejected the key/secret (HTTP ' . $res->getStatusCode() . ').',
+            'details' => ($ok ? [] : [MpesaProvider::explain(['code' => 'token'])]) + MpesaProvider::advice($this->mpesaCfg($c), base_url())]);
+    }
+
+    /** Typed-in values as the provider's settings, plus the callback address that would be used. */
+    private function mpesaCfg(array $c): array
+    {
+        return ['env' => $c['env'], 'shortcode' => $c['shortcode'], 'transactionType' => $c['ttype'], 'partyB' => $c['partyB'], 'consumerKey' => $c['key'], 'consumerSecret' => $c['secret'],
+            'passkey' => $c['passkey'], 'callbackSecret' => $c['cb'], 'callbackUrl' => trim((string) $this->request->getPost('callback_url'))];
+    }
+
+    /**
+     * Sends a real KES 1 STK Push to the phone typed in the box, using the values on the form (nothing is saved, no donation is recorded).
+     * The answer shows exactly what Safaricom said, so a failing setup can be fixed without guessing.
+     */
+    public function testStk(): ResponseInterface
+    {
+        if ($r = $this->limit('systk_', 6, 600)) { return $r; }
+        if (! $this->validate($this->mpesaRules())) { return $this->fail422(); }
+        $c     = $this->mpesaInput();
+        $cfg   = $this->mpesaCfg($c);
+        $notes = MpesaProvider::advice($cfg, base_url());
+        $phone = \App\Libraries\Payments\DonationService::normalizePhone((string) $this->request->getPost('test_phone'));
+        if (! $phone) {
+            return $this->response->setJSON(['ok' => false, 'message' => 'Type your own Safaricom number in the test box first, for example 0712 345 678.', 'details' => $notes]);
+        }
+        foreach (['consumerKey' => 'consumer key', 'consumerSecret' => 'consumer secret', 'shortcode' => 'shortcode', 'passkey' => 'passkey'] as $k => $label) {
+            if (trim((string) $cfg[$k]) === '') {
+                return $this->response->setJSON(['ok' => false, 'message' => 'The ' . $label . ' is empty. Fill it in (or save it first) and try again.', 'details' => $notes]);
+            }
+        }
+        $cfg['callbackSecret'] = strlen($cfg['callbackSecret']) >= 24 ? $cfg['callbackSecret'] : bin2hex(random_bytes(16));
+        try {
+            $r = (new MpesaProvider($cfg))->initiate('TEST' . strtoupper(bin2hex(random_bytes(3))), 1, $phone, 'Test');
+        } catch (\App\Libraries\Payments\MpesaException $e) {
+            $d = $e->detail;
+
+            return $this->response->setJSON(['ok' => false, 'message' => 'Safaricom did not send the prompt.',
+                'details' => array_merge(['Safaricom said (HTTP ' . ($d['http'] ?? '?') . ', code ' . (($d['code'] ?? '') ?: 'none') . '): ' . ($d['message'] ?? ''), 'What it usually means: ' . MpesaProvider::explain($d)], $notes)]);
+        } catch (Throwable $e) {
+            return $this->response->setJSON(['ok' => false, 'message' => 'The test could not be completed: ' . mb_substr($e->getMessage(), 0, 160), 'details' => $notes]);
+        }
+        $this->log('admin.system.mpesa_test_push', 'system');
+
+        return $this->response->setJSON(['ok' => true, 'message' => 'Safaricom accepted the request. A KES 1 prompt should appear on ' . \App\Libraries\Payments\DonationService::maskPhone($phone) . ' within seconds. Entering the PIN pays KES 1; cancelling costs nothing.',
+            'details' => $notes]);
     }
 
     public function saveMpesa(): ResponseInterface

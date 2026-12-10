@@ -57,3 +57,25 @@ Totals (paid, pending, failed), paid amount by method, filters (dates, status, s
 | Status stays pending after the donor cancelled | Query returns cancelled shortly after; otherwise press **Cancel** in admin |
 
 Not yet tested against Safaricom (no credentials available when this was written). The CI workflow tests the callback, idempotency, wrong-secret and wrong-amount handling with simulated payloads.
+
+## The M-Pesa prompt is not arriving
+Open **Admin > System Settings > M-Pesa**, type your own Safaricom number in the box "Prompt not arriving? Send a test" and press **Send test prompt**. It sends a real KES 1 request using the values on the form (nothing is saved) and shows exactly what Safaricom answered, with a plain explanation. Common causes:
+
+| Symptom | Cause and fix |
+|---|---|
+| No prompt, no error, "Sandbox" selected | Sandbox never reaches real phones. Choose **Production** and use the keys of your live Daraja app. |
+| "Invalid Access Token" / key rejected | Consumer key or secret wrong, or from the other environment (sandbox keys fail on production). |
+| "Invalid CallBackURL" | The callback address must be public https, not `localhost`, and must not contain words such as mpesa or safaricom. Set **Public callback base address** (a tunnel such as ngrok works while testing). |
+| Till number | Type **Till (Buy Goods)**, put the Head Office number in *Shortcode* and the Till in *Till number (PartyB)*. For a Paybill leave PartyB empty. |
+| "Invalid PhoneNumber" | Use a Safaricom number: 07XXXXXXXX, 01XXXXXXXX or 2547XXXXXXXX. |
+| Could not reach Safaricom | The server cannot make outbound HTTPS calls to `api.safaricom.co.ke`. Ask the host to allow it. |
+| Prompt arrives but the page never says "paid" | The callback is not reaching the site (see Invalid CallBackURL). The page then asks Safaricom for the result every few seconds, so it usually still completes. |
+
+Production STK Push also needs your shortcode to be enabled for Lipa na M-Pesa Online (Safaricom emails the passkey when it is).
+
+## Paybill / Till guide on the donate page
+In **Website Settings > Donations** enter a Paybill number (and its account number or name), a Till number, or both, then switch on "Show Pay by Paybill / Till". The donate page shows numbered steps for the M-Pesa menu (Lipa na M-Pesa > Pay Bill, or Buy Goods and Services) with copy buttons. This works without any Daraja credentials, so it keeps working if STK Push is switched off. Payments made this way do not appear in Donations automatically; record them with *Donations > New* when the SMS or statement arrives.
+
+## Tests
+`scripts/mock-daraja.py` imitates Safaricom for tests, and `scripts/ci-donate-test.sh` checks the push request fields, the callback, the status page, the admin test push and the Paybill/Till guide. It needs `mpesa.baseUrl = http://127.0.0.1:9099` in `.env`, which is honoured for localhost only.
+

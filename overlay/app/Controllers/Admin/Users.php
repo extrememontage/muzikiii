@@ -246,7 +246,21 @@ class Users extends AdminBase
     /** Roles the current admin may grant: super admins everything, administrators only the lower roles. */
     private function assignable(): array
     {
-        return $this->isSuper() ? $this->roleSlugs() : array_values(array_diff($this->roleSlugs(), self::PROTECTED));
+        if ($this->isSuper()) {
+            return $this->roleSlugs();
+        }
+        // Nobody can hand out more than they hold: a role is assignable only if every permission it carries is one the actor has.
+        $mine = (array) session()->get('perms');
+        $db   = Database::connect();
+        $ok   = [];
+        foreach (array_diff($this->roleSlugs(), self::PROTECTED) as $slug) {
+            $perms = array_column($db->query('SELECT p.slug FROM roles r JOIN role_permissions rp ON rp.role_id = r.id JOIN permissions p ON p.id = rp.permission_id WHERE r.slug = ?', [$slug])->getResultArray(), 'slug');
+            if (! array_diff($perms, $mine)) {
+                $ok[] = $slug;
+            }
+        }
+
+        return $ok;
     }
 
     /** Built-in roles first, then custom ones by name. */
@@ -260,7 +274,8 @@ class Users extends AdminBase
     /** Administrators may not edit Super Admins or other Administrators. */
     private function authorizeTarget(array $u, bool $json = false): ?ResponseInterface
     {
-        if (! $this->isSuper() && array_intersect($u['role_slugs'], self::PROTECTED) && $u['id'] !== session()->get('user_id')) {
+        // Non-super admins cannot touch anyone who holds a role they could not assign themselves (Super Admin, Administrator, or a role with more power than theirs).
+        if (! $this->isSuper() && array_diff($u['role_slugs'], $this->assignable()) && $u['id'] !== session()->get('user_id')) {
             if ($json) { return $this->done(false, 'Only a Super Admin can change this account.', null, [], 403); }
             throw PageNotFoundException::forPageNotFound();
         }

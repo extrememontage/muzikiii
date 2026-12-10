@@ -155,6 +155,13 @@ for p in admin/uploads admin/music admin/lyrics admin/documents admin/submission
 done
 get "$ED" /admin; has "editor menu has My account" "$W/page" "/my-uploads"; hasnt "editor menu hides System Settings" "$W/page" "/admin/system\""
 
+echo "== Reaching the admin panel"
+AJ="$W/adm2.jar"; login "$AJ" "$ADMIN_EMAIL" "$ADMIN_PASSWORD"; eq "super admin login" "$CODE" 200; eq "login sends Super Admin to /admin" "$(jqb .redirect)" "/admin"
+get "$AJ" /; has "public menu has an Admin button for Super Admin" "$W/page" "/admin\""
+login "$W/ed2.jar" "$EE" "Edit-Pass-12345"; eq "login sends Editor to /admin" "$(jqb .redirect)" "/admin"
+login "$W/co2.jar" "$CE" "Cole-Pass-12345"; eq "login keeps a contributor on the site" "$(jqb .redirect)" "/"
+get "$W/co2.jar" /; hasnt "public menu hides Admin from a contributor" "$W/page" "bi-speedometer2"
+
 if [ "${SKIP_SLOW:-0}" != "1" ]; then sleep 61; else echo "  (SKIP_SLOW set: permission changes are re-read once a minute, so the checks below may lag)"; fi
 get "$MOD" /admin; eq "custom role can open the dashboard" "$CODE" 200
 get "$MOD" /admin/uploads; eq "custom role without music.edit cannot open uploads" "$CODE" 403

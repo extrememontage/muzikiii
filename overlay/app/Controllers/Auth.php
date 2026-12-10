@@ -219,7 +219,12 @@ class Auth extends BaseController
         $to = session()->get('redirect_url');
         session()->remove('redirect_url');
 
-        return is_string($to) && str_starts_with($to, '/') && ! str_starts_with($to, '//') ? $to : '/';
+        if (is_string($to) && str_starts_with($to, '/') && ! str_starts_with($to, '//')) {
+            return $to;
+        }
+
+        // Staff land in the admin panel; everyone else on the home page.
+        return array_intersect((array) session()->get('roles'), ['super_admin', 'administrator', 'editor']) ? '/admin' : '/';
     }
 
     private function issueToken(string $table, string $userId, int $ttl, array $extra = []): string

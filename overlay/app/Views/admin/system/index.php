@@ -72,8 +72,12 @@ $confirm = '<div class="col-12"><hr class="my-1"><label class="form-label">Your 
         <div class="col-12"><label class="form-label">Allowed Safaricom IPs (optional, comma separated)</label><input class="form-control" name="allowed_ips" value="<?= esc($mp['ips'], 'attr') ?>"><?= $fb('allowed_ips') ?></div>
         <?= $confirm ?>
       </div>
+      <div class="border rounded p-3 mt-3"><div class="fw-semibold mb-1"><i class="bi bi-phone"></i> Prompt not arriving? Send a test</div>
+        <div class="small text-body-secondary mb-2">Sends a real KES 1 STK Push using the values typed above (nothing is saved). It shows exactly what Safaricom answers. In Sandbox no real phone is ever prompted.</div>
+        <div class="input-group" style="max-width:420px"><input class="form-control" name="test_phone" placeholder="Your number, e.g. 0712 345 678" inputmode="tel" autocomplete="off"><button type="button" class="btn btn-outline-primary js-test" data-url="<?= site_url('admin/system/test-stk') ?>"><i class="bi bi-send"></i> Send test prompt</button></div></div>
       <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-outline-primary js-test" data-url="<?= site_url('admin/system/test-mpesa') ?>"><i class="bi bi-patch-check"></i> Test key and secret</button>
         <button class="btn btn-success" type="submit"><i class="bi bi-check2"></i> Save</button></div>
+      <div class="diag alert alert-secondary small mt-3 mb-0 d-none"></div>
     </form>
   </div>
 </div>
@@ -87,7 +91,11 @@ $confirm = '<div class="col-12"><hr class="my-1"><label class="form-label">Your 
 <?= $this->section('scripts') ?><script>
 document.querySelectorAll('.js-test').forEach(b => b.addEventListener('click', async () => {
   b.disabled = true;
-  try { const d = await api(b.dataset.url, { method: 'POST', body: new FormData(b.closest('form')) }); notify(d.ok ? 'success' : 'failure', d.message); } catch (e) {}
+  const box = b.closest('form').querySelector('.diag');
+  try {
+    const d = await api(b.dataset.url, { method: 'POST', body: new FormData(b.closest('form')) }); notify(d.ok ? 'success' : 'failure', d.message);
+    if (box) { box.classList.toggle('d-none', !(d.details && d.details.length)); box.replaceChildren(...(d.details || []).map(t => { const p = document.createElement('div'); p.className = 'mb-1'; p.textContent = t; return p; })); }
+  } catch (e) {}
   b.disabled = false;
 }));
 document.getElementById('genCb')?.addEventListener('click', () => {

@@ -12,6 +12,14 @@ class Dialect
         return Database::connect()->DBDriver === 'Postgre';
     }
 
+    /** SQL that is true when `$column` is more than $seconds old by the DATABASE's own clock (no PHP/database time zone mix-ups). */
+    public static function olderThan(string $column, int $seconds): string
+    {
+        $seconds = max(0, $seconds);
+
+        return self::isPg() ? "$column < now() - interval '$seconds seconds'" : "$column < NOW() - INTERVAL $seconds SECOND";
+    }
+
     /** Current time as a string both databases accept. */
     public static function now(?int $ts = null): string
     {

@@ -25,6 +25,14 @@ See `docs/auto-deploy.md` (HMAC-checked webhook that is off unless a secret is s
 ## Tests
 `overlay/tests/unit` (PHPUnit, run in CI; includes `.env` read/write/undo round trips): lyrics parsing and pagination, PDF structure, upload validation (disguised files rejected), phone number handling, safe page rendering. CI also installs the app on PostgreSQL, MySQL and MariaDB, signs in as admin, opens every admin page and simulates M-Pesa callbacks (wrong secret, wrong amount, repeated callback, cancel). `composer audit` checks dependencies for known vulnerabilities.
 
+## Access control rules
+- Super Admin passes every check. **Roles & Permissions and System Settings are Super Admin only**, so no other role can raise its own power.
+- Nobody can hand out more than they hold: an Administrator can assign a role only if every permission in it is one they already have, and cannot assign Super Admin or Administrator.
+- Nobody below Super Admin can edit, suspend, delete, sign out or reset anyone holding a role they could not assign.
+- Only Super Admin can set a password by hand or change an email. At least one active Super Admin must always remain.
+- Profile forms accept only name, phone and bio; extra fields (roles, status) are ignored.
+- `scripts/ci-security-test.sh` checks all of this on every push: privilege escalation, other people's drafts, CSRF, SQL and script injection in search boxes and names, sign-in and reset answers that do not reveal which emails exist, exposed files, headers and cookie flags, and hostile image uploads.
+
 ## Known limits (read before launch)
 - **CSP allows inline scripts** (`'unsafe-inline'`) because pages contain small inline snippets. Moving them to files and using nonces would tighten this further.
 - **Safaricom callbacks are not signed.** Protection is the secret path, the amount check and the status query. Add `mpesa.allowedIps` once you have Safaricom's current addresses.

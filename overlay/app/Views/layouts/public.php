@@ -32,7 +32,9 @@
     </ul>
     <div class="d-flex gap-2 align-items-center flex-wrap">
       <button class="btn btn-sm btn-outline-primary" id="designBtn" type="button" title="Switch design"><i class="bi bi-palette"></i> <span>Design</span></button>
-      <?php if ($uid) : ?>
+      <?php if ($uid) : helper('admin'); if (has_admin_access()) : ?>
+        <a class="btn btn-sm btn-dark" href="<?= site_url('admin') ?>"><i class="bi bi-speedometer2"></i> Admin</a>
+      <?php endif ?>
         <a class="btn btn-sm btn-success" href="<?= site_url('upload') ?>"><i class="bi bi-cloud-arrow-up"></i> Upload Music</a>
         <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('my-uploads') ?>">My Uploads</a>
         <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('profile') ?>" title="My profile"><?= my_avatar(22) ?> <span class="d-none d-xl-inline">Profile</span></a>

@@ -10,13 +10,13 @@
 <?php else : ?>
   <?php if ($hasMpesa && $hasManual) : ?>
     <ul class="nav nav-pills mb-3" id="methodTabs"><li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#pane-mpesa" type="button"><i class="bi bi-phone"></i> M-Pesa</button></li>
-      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-manual" type="button"><i class="bi bi-bank"></i> Other ways to give</button></li></ul>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-manual" type="button"><i class="bi bi-bank"></i> Pay by Paybill / Till</button></li></ul>
   <?php endif ?>
   <div class="tab-content">
   <?php if ($hasMpesa) : ?>
     <div class="tab-pane fade show active" id="pane-mpesa">
       <div class="card p-4" id="donateCard">
-        <form id="donateForm" action="<?= site_url('donate') ?>" method="post" novalidate><?= csrf_field() ?>
+        <form id="donateForm" action="<?= site_url('donate') ?>" data-status-url="<?= site_url('donate/status') ?>" method="post" novalidate><?= csrf_field() ?>
           <label class="form-label fw-semibold">Choose an amount (KES)</label>
           <div class="chips mb-2" id="amountChips"><?php foreach ($amounts as $a) : ?><button type="button" class="chip" data-amt="<?= $a ?>"><?= number_format($a) ?></button><?php endforeach ?></div>
           <input class="form-control mb-1" type="number" inputmode="numeric" min="10" max="150000" step="1" name="amount" id="amount" placeholder="Or enter a custom amount" required><div class="invalid-feedback" data-for="amount"></div>
@@ -35,8 +35,45 @@
       <div class="card p-5 text-center d-none" id="failCard"><i class="bi bi-x-circle-fill text-danger" style="font-size:3rem"></i><h2 class="h5 mt-2" id="failMsg">The payment was not completed.</h2><p class="small text-body-secondary">Nothing was charged unless you see an M-Pesa confirmation message.</p><button class="btn btn-success" id="retryBtn" type="button">Try again</button></div>
     </div>
   <?php endif ?>
-  <?php if ($hasManual) : ?>
-    <div class="tab-pane fade <?= $hasMpesa ? '' : 'show active' ?>" id="pane-manual"><div class="card p-4"><h2 class="h5">Other ways to give</h2><div style="white-space:pre-line"><?= esc($manual) ?></div></div></div>
+  <?php if ($hasManual) : $sw = $pay['paybill'] !== '' && $pay['till'] !== ''; ?>
+    <div class="tab-pane fade <?= $hasMpesa ? '' : 'show active' ?>" id="pane-manual">
+      <?php if ($pay['paybill'] !== '' || $pay['till'] !== '') : $copy = fn (string $v) => '<button type="button" class="btn btn-sm btn-outline-secondary ms-2 py-0" data-copy="' . esc($v, 'attr') . '"><i class="bi bi-clipboard"></i> Copy</button>'; ?>
+      <div class="card p-4 mb-3">
+        <h2 class="h5 mb-1">Pay directly from your M-Pesa menu</h2>
+        <p class="text-body-secondary small mb-3">No need to type your details here. Use the numbers below on your phone<?= $pay['name'] !== '' ? ' and check that the name shown before you confirm is <b>' . esc($pay['name']) . '</b>' : '' ?>.</p>
+        <div class="row g-3">
+          <?php if ($pay['paybill'] !== '') : ?>
+          <div class="<?= $sw ? 'col-md-6' : 'col-12' ?>"><div class="border rounded p-3 h-100">
+            <div class="fw-bold mb-2"><i class="bi bi-1-circle"></i> Paybill</div>
+            <div class="mb-1">Business no. <b class="fs-5"><?= esc($pay['paybill']) ?></b><?= $copy($pay['paybill']) ?></div>
+            <?php if ($pay['account'] !== '') : ?><div class="mb-2">Account no. <b class="fs-5"><?= esc($pay['account']) ?></b><?= $copy($pay['account']) ?></div><?php endif ?>
+            <ol class="small ps-3 mb-0">
+              <li>Open <b>M-Pesa</b> on your phone (or dial <b>*334#</b>).</li>
+              <li>Choose <b>Lipa na M-Pesa</b>, then <b>Pay Bill</b>.</li>
+              <li>Enter Business no. <b><?= esc($pay['paybill']) ?></b>.</li>
+              <li>Enter Account no. <b><?= $pay['account'] !== '' ? esc($pay['account']) : 'as given to you' ?></b>.</li>
+              <li>Enter the amount you wish to give, then your <b>M-Pesa PIN</b>.</li>
+              <li>Check the name, confirm, and keep the SMS as your receipt.</li>
+            </ol></div></div>
+          <?php endif ?>
+          <?php if ($pay['till'] !== '') : ?>
+          <div class="<?= $sw ? 'col-md-6' : 'col-12' ?>"><div class="border rounded p-3 h-100">
+            <div class="fw-bold mb-2"><i class="bi bi-2-circle"></i> Till number (Buy Goods)</div>
+            <div class="mb-2">Till no. <b class="fs-5"><?= esc($pay['till']) ?></b><?= $copy($pay['till']) ?></div>
+            <ol class="small ps-3 mb-0">
+              <li>Open <b>M-Pesa</b> on your phone (or dial <b>*334#</b>).</li>
+              <li>Choose <b>Lipa na M-Pesa</b>, then <b>Buy Goods and Services</b>.</li>
+              <li>Enter Till no. <b><?= esc($pay['till']) ?></b>.</li>
+              <li>Enter the amount you wish to give, then your <b>M-Pesa PIN</b>.</li>
+              <li>Check the name, confirm, and keep the SMS as your receipt.</li>
+            </ol></div></div>
+          <?php endif ?>
+        </div>
+        <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-info-circle"></i> Payments made this way are confirmed by the library team and may not appear on this site straight away. A Till has no account number.</p>
+      </div>
+      <?php endif ?>
+      <?php if (trim($manual) !== '') : ?><div class="card p-4"><h2 class="h5">Other ways to give</h2><div style="white-space:pre-line"><?= esc($manual) ?></div></div><?php endif ?>
+    </div>
   <?php endif ?>
   </div>
 <?php endif ?>

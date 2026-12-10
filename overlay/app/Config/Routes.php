@@ -145,7 +145,8 @@ $routes->group('admin', $adm + ['filter' => 'perm:reports.view'], static functio
     $routes->get('downloads/export', 'Downloads::export');
     $routes->get('reports', 'Reports::index');
 });
-$routes->group('admin', $adm + ['filter' => 'perm:roles.manage'], static function ($routes) {
+// Roles and permissions: Super Admin only. A role that could edit roles could grant itself everything.
+$routes->group('admin', $adm + ['filter' => 'role:super_admin'], static function ($routes) {
     $routes->get('roles', 'Roles::index');
     $routes->post('roles', 'Roles::save');
     $routes->post('roles/new', 'Roles::create');
@@ -178,6 +179,7 @@ $routes->group('admin', $adm + ['filter' => 'role:super_admin'], static function
     $routes->post('system/test-database', 'System::testDatabase');
     $routes->post('system/test-email', 'System::testEmail');
     $routes->post('system/test-mpesa', 'System::testMpesa');
+    $routes->post('system/test-stk', 'System::testStk');
     $routes->post('system/revert', 'System::revert');
 });
 $routes->group('admin', $adm + ['filter' => 'perm:logs.view'], static function ($routes) {
